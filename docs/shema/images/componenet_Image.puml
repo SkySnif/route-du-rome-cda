@@ -1,0 +1,57 @@
+@startuml
+!theme plain
+allowmixing
+
+package "Types" {
+  interface ImageOptions
+  interface ImageStrategy
+  interface ResponsiveBreakpoint
+  interface ImageFactoryConfig
+  interface LazyImageOptions
+}
+
+package "Services" {
+  class ImageStrategyDetector <<Singleton>>
+  class ImageService <<Singleton>>
+  class LazyImageLoader
+}
+
+package "Factories" {
+  class ImageFactory
+}
+
+package "Components" {
+  class HeroComponent
+}
+
+package "External" {
+  component "Vite (import.meta.glob)" as Vite
+  component "IntersectionObserver" as IO
+  component "Service Worker" as SW
+}
+
+' ===== DEPENDANCES =====
+ImageService --> ImageStrategyDetector
+ImageService ..> ImageOptions
+ImageService ..> ResponsiveBreakpoint
+ImageService ..> ImageStrategy
+
+LazyImageLoader --> ImageService
+LazyImageLoader ..> LazyImageOptions
+
+ImageFactory --> ImageService
+ImageFactory ..> ImageFactoryConfig
+ImageFactory ..> ImageOptions
+
+HeroComponent --> ImageService
+HeroComponent --> ImageFactory
+HeroComponent --> LazyImageLoader
+
+ImageStrategyDetector ..> ImageStrategy
+ImageStrategyDetector ..> ImageOptions
+
+ImageService --> Vite
+LazyImageLoader --> IO
+ImageService --> SW
+
+@enduml

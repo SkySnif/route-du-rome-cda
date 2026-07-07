@@ -1,0 +1,30 @@
+@startuml
+!theme plain
+
+rectangle "Patterns Utilisés" {
+  (Singleton) as S
+  (Factory) as F
+  (Strategy) as St
+  (Observer) as O
+  (Service) as Se
+  (Dependency Injection) as DI
+}
+
+rectangle "Classes" {
+  [ImageStrategyDetector] --> S
+  [ImageService] --> S
+  [ImageFactory] --> F
+  [ImageStrategyDetector] --> St
+  [LazyImageLoader] --> O
+  [ImageService] --> Se
+  [HeroComponent] --> DI
+}
+
+[ImageStrategyDetector] --> [ImageService] : dépend
+[ImageService] --> [LazyImageLoader] : dépend
+[ImageService] --> [ImageFactory] : dépend
+[HeroComponent] --> [ImageService] : dépend
+[HeroComponent] --> [ImageFactory] : dépend
+[HeroComponent] --> [LazyImageLoader] : dépend
+
+@enduml

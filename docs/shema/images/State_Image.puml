@@ -1,0 +1,41 @@
+@startuml
+!theme plain
+
+[*] --> INACTIVE : Image non chargée
+
+INACTIVE --> LOADING : observe() appelé\nou scroll détecté
+
+LOADING --> LOADED : Image chargée avec succès
+LOADING --> ERROR : Erreur de chargement
+
+LOADED --> CACHED : Image ajoutée au cache
+CACHED --> [*] : Nettoyage
+
+ERROR --> RETRY : Tentative de rechargement
+RETRY --> LOADING : Nouvelle tentative
+RETRY --> [*] : Abandon
+
+state INACTIVE {
+  [*] --> EnAttente
+  EnAttente --> [*]
+}
+
+state LOADING {
+  [*] --> Chargement
+  Chargement --> Preload
+  Preload --> Decodage
+}
+
+state LOADED {
+  [*] --> Affichage
+  Affichage --> Animation
+  Animation --> [*]
+}
+
+state CACHED {
+  [*] --> Memoire
+  Memoire --> SW_Cache : Service Worker
+  SW_Cache --> [*]
+}
+
+@enduml

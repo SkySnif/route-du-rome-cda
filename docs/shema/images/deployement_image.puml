@@ -1,0 +1,46 @@
+@startuml
+!theme plain
+
+node "Client Browser" {
+  [Application Web] as App
+  
+  artifact "main.js" {
+    [HeroComponent]
+    [LazyImageLoader]
+  }
+  
+  artifact "services.js" {
+    [ImageService]
+    [ImageStrategyDetector]
+    [ImageFactory]
+  }
+  
+  artifact "types.js" {
+    [ImageOptions]
+    [ImageStrategy]
+  }
+  
+  artifact "assets/*.js" as Assets {
+    [images/]
+  }
+}
+
+node "Service Worker" {
+  [Cache Storage] as Cache
+  [Network Request Handler] as NetworkHandler
+}
+
+node "CDN / Server" {
+  [Image Files] as ImageServer
+  [Static Files] as StaticServer
+}
+
+App --> Cache : fetch()
+Cache --> NetworkHandler : cache.match()
+NetworkHandler --> ImageServer : fetch()
+ImageServer --> App : Response
+
+App --> Assets : import.meta.glob()
+Assets --> App : URLs hashées
+
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+!theme plain
+
+actor User
+participant ": Main" as Main
+participant ": ImageService" as ImageService
+participant ": ImageStrategyDetector" as StrategyDetector
+participant "navigator.serviceWorker" as Navigator
+participant "Cache Storage" as Cache
+participant "DOM" as DOM
+
+User -> Main: Appel preloadForOffline(['logo.png', 'hero.jpg'])
+Main -> ImageService: preloadForOffline(fileNames)
+activate ImageService
+
+ImageService -> StrategyDetector: getStrategy()
+StrategyDetector --> ImageService: { offline: true }
+
+alt Mode offline activé
+    loop Pour chaque fichier
+        ImageService -> ImageService: getImageUrl(fileName)
+        ImageService -> ImageService: Récupère l'URL
+    end
+    
+    ImageService -> Navigator: navigator.serviceWorker.ready
+    Navigator --> ImageService: Registration
+    
+    ImageService -> Navigator: postMessage({ type: 'CACHE_IMAGES', urls })
+    Navigator -> Cache: cache.addAll(urls)
+    Cache --> Navigator: OK
+    Navigator --> ImageService: Acknowledged
+else Mode online
+    ImageService -> ImageService: Skip (pas de préchargement)
+end
+
+ImageService --> Main: Promise resolved
+deactivate ImageService
+
+Note over User,DOM: Plus tard... le réseau est coupé
+
+User -> DOM: Visite la page
+DOM -> Navigator: fetch('/images/logo.png')
+Navigator -> Cache: match('/images/logo.png')
+Cache --> Navigator: Image en cache
+Navigator --> DOM: Réponse cache
+DOM --> User: Image affichée (offline)
+
+@enduml

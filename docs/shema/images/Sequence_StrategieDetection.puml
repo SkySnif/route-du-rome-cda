@@ -1,0 +1,60 @@
+@startuml
+!theme plain
+
+actor User
+participant ": Main" as Main
+participant ": ImageStrategyDetector" as Detector
+participant "navigator" as Navigator
+participant "document" as Document
+participant "window" as Window
+
+User -> Main: Initialisation
+Main -> Detector: getInstance()
+Detector -> Detector: constructor()
+
+Detector -> Detector: detectStrategy()
+Detector -> Detector: detectOS()
+
+alt iOS
+    Detector -> Navigator: userAgent
+    Navigator --> Detector: 'iPhone'
+    Detector --> Detector: 'ios'
+else Android
+    Detector -> Navigator: userAgent
+    Navigator --> Detector: 'Android'
+    Detector --> Detector: 'android'
+else Desktop
+    Detector -> Navigator: userAgent
+    Navigator --> Detector: 'Windows/Mac/Linux'
+    Detector --> Detector: 'desktop'
+end
+
+Detector -> Detector: detectFormat()
+
+Detector -> Document: createElement('canvas')
+Document --> Detector: canvas
+
+Detector -> Detector: canvas.toDataURL('image/avif')
+alt AVIF supporté
+    Detector --> Detector: 'avif'
+else WebP supporté
+    Detector --> Detector: 'webp'
+else
+    Detector --> Detector: 'png'
+end
+
+Detector -> Detector: detectDPR()
+Detector -> Window: devicePixelRatio
+Window --> Detector: 2
+
+Detector -> Detector: detectOffline()
+Detector -> Navigator: onLine
+Navigator --> Detector: true/false
+
+Detector --> Main: ImageStrategy
+Main -> Detector: listenToOnlineStatus(callback)
+Detector -> Window: addEventListener('online')
+Detector -> Window: addEventListener('offline')
+Detector --> Main: unsubscribe function
+
+@enduml

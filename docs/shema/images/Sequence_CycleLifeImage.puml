@@ -1,0 +1,86 @@
+@startuml
+!theme plain
+
+actor User
+participant ": Main" as Main
+participant ": HeroComponent" as HeroComponent
+participant ": ImageService" as ImageService
+participant ": ImageFactory" as Factory
+participant ": LazyImageLoader" as LazyLoader
+participant "DOM" as DOM
+participant "Network" as Network
+participant "Service Worker" as SW
+
+User -> Main: new HeroComponent('#hero')
+Main -> HeroComponent: constructor('#hero')
+activate HeroComponent
+
+HeroComponent -> LazyLoader: new LazyImageLoader(options)
+activate LazyLoader
+LazyLoader -> LazyLoader: Crée IntersectionObserver
+deactivate LazyLoader
+
+HeroComponent -> HeroComponent: render()
+
+HeroComponent -> Factory: createResponsive('hero-banner.jpg')
+Factory -> ImageService: getResponsiveSrcSet()
+ImageService -> ImageService: Récupère les URLs
+ImageService --> Factory: srcset généré
+Factory --> HeroComponent: HTML <img>
+
+HeroComponent -> ImageService: getCompressedUrl('hero-bg.jpg')
+ImageService --> HeroComponent: URL compressée
+
+HeroComponent -> DOM: innerHTML = html complet
+DOM --> User: Structure affichée
+
+HeroComponent -> LazyLoader: observeAll(img[data-src])
+activate LazyLoader
+LazyLoader -> DOM: Observe les images
+deactivate LazyLoader
+
+HeroComponent -> ImageService: preloadForOffline(['logo.png', 'hero-banner.jpg'])
+activate ImageService
+ImageService -> SW: postMessage({ type: 'CACHE_IMAGES' })
+SW -> Network: cache.addAll(urls)
+Network --> SW: Images en cache
+SW --> ImageService: OK
+deactivate ImageService
+
+deactivate HeroComponent
+
+Note over User,DOM: L'utilisateur scroll
+
+DOM -> LazyLoader: Intersection détectée
+activate LazyLoader
+LazyLoader -> ImageService: preloadImage('logo.png')
+ImageService -> ImageService: Vérifie cache
+
+alt En cache
+    ImageService --> LazyLoader: URL (cache)
+else Pas en cache
+    ImageService -> Network: Charge
+    Network --> ImageService: Image
+    ImageService -> ImageService: Cache
+    ImageService --> LazyLoader: URL
+end
+
+LazyLoader -> DOM: img.src = url
+LazyLoader -> DOM: classList.add('loaded')
+deactivate LazyLoader
+
+DOM --> User: Image chargée en lazy
+
+Note over User,HeroComponent: L'utilisateur quitte la page
+
+User -> Main: destroy()
+Main -> HeroComponent: destroy()
+activate HeroComponent
+HeroComponent -> LazyLoader: disconnect()
+activate LazyLoader
+LazyLoader -> LazyLoader: observer.disconnect()
+deactivate LazyLoader
+HeroComponent -> DOM: Cleanup
+deactivate HeroComponent
+
+@enduml

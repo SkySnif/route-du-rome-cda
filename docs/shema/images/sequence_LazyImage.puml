@@ -1,0 +1,55 @@
+@startuml
+!theme plain
+
+actor User
+participant ": Main" as Main
+participant ": LazyImageLoader" as LazyLoader
+participant ": ImageService" as ImageService
+participant "IntersectionObserver" as IO
+participant "DOM" as DOM
+participant "Network" as Network
+
+User -> Main: Page chargée
+Main -> LazyLoader: new LazyImageLoader(options)
+activate LazyLoader
+LazyLoader -> IO: new IntersectionObserver(handler)
+deactivate LazyLoader
+
+Main -> DOM: img[data-src="hero.jpg"]
+Main -> LazyLoader: observe(img)
+activate LazyLoader
+LazyLoader -> IO: observer.observe(img)
+deactivate LazyLoader
+
+User -> User: Scroll vers l'image
+
+IO -> IO: Détecte l'intersection
+IO -> LazyLoader: handleIntersection(entries)
+activate LazyLoader
+
+LazyLoader -> LazyLoader: loadImage(img)
+LazyLoader -> ImageService: preloadImage('hero.jpg')
+activate ImageService
+
+ImageService -> ImageService: getImageUrl('hero.jpg')
+ImageService -> ImageService: Vérifie cache
+
+alt Image en cache
+    ImageService --> LazyLoader: URL en cache
+else Image non en cache
+    ImageService -> Network: Charge l'image
+    Network --> ImageService: Image chargée
+    ImageService -> ImageService: Ajoute au cache
+    ImageService --> LazyLoader: URL
+end
+
+deactivate ImageService
+
+LazyLoader -> DOM: img.src = url
+LazyLoader -> DOM: img.classList.add('loaded')
+LazyLoader -> LazyLoader: onLoad(img)
+deactivate LazyLoader
+
+DOM --> User: Image affichée
+
+@enduml

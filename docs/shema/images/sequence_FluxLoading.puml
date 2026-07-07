@@ -1,0 +1,42 @@
+@startuml
+!theme plain
+
+start
+
+:Appel getImageUrl(fileName, options);
+
+:ImageService.getImageUrl();
+
+:Demander la stratégie à ImageStrategyDetector;
+
+if (Stratégie disponible?) then (oui)
+  :Récupérer OS, Format, DPR;
+else (non)
+  :Utiliser les valeurs par défaut;
+endif
+
+:Construire le nom de fichier optimisé;
+:Vérifier l'OS spécifique;
+
+if (Image OS existe?) then (oui)
+  :Utiliser l'image OS;
+else (non)
+  if (Image optimisée existe?) then (oui)
+    :Utiliser l'image optimisée;
+  else (non)
+    :Utiliser l'image originale;
+  endif
+endif
+
+:Vérifier dans le cache;
+
+if (Image en cache?) then (oui)
+  :Retourner l'URL en cache;
+else (non)
+  :Ajouter au cache;
+  :Retourner l'URL;
+endif
+
+stop
+
+@enduml

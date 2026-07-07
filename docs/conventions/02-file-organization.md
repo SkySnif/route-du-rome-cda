@@ -30,12 +30,9 @@ src/
 ├─ components/    # Reusable UI components (PascalCase.vue)
 ├─ composables/   # ViewModels — use*.ts
 ├─ router/        # Vue Router config + navigation guards
-├─ schemas/       # Zod schemas — single source of truth for types
 ├─ services/      # HTTP / side-effecting code (xxxApi.ts)
-├─ stores/        # Pinia stores (only for truly shared state)
 ├─ types/         # Cross-cutting TypeScript types
-├─ views/         # Routed pages — XxxView.vue
-├─ App.vue        # Root component
+├─ views/         # Routed pages
 └─ main.ts        # Bootstrap
 ```
 
@@ -105,9 +102,7 @@ Each schema file exports:
 - Derived schemas for create/update DTOs.
 
 ```ts
-export const itemSchema = z.object({
-  /* ... */
-})
+export const itemSchema = z.object({/* ... */})
 export type Item = z.infer<typeof itemSchema>
 
 export const newItemSchema = itemSchema.omit({ id: true, created_at: true })

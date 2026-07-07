@@ -1,0 +1,55 @@
+@startuml
+!theme plain
+
+actor User
+participant ": Main" as Main
+participant ": ImageFactory" as Factory
+participant ": ImageService" as ImageService
+participant "DOM" as DOM
+
+User -> Main: Besoin d'une image avec compression
+Main -> Factory: create('photo.jpg', { width: 400, quality: 60 })
+activate Factory
+
+Factory -> Factory: Construit fullPath = 'images/photo.jpg'
+Factory -> ImageService: getCompressedUrl('images/photo.jpg', { width: 400, quality: 60 })
+activate ImageService
+
+ImageService -> ImageService: getImageUrl('images/photo.jpg')
+ImageService -> ImageService: Récupère l'URL de base
+
+ImageService -> ImageService: Ajoute paramètres de compression ?w=400&q=60&f=webp
+ImageService --> Factory: URL compressée
+
+deactivate ImageService
+Factory --> Main: URL compressée
+deactivate Factory
+
+Main -> DOM: img.src = url
+DOM -> DOM: Charge l'image compressée
+DOM --> User: Image affichée (poids réduit)
+
+Note over Factory: Autre utilisation: Responsive
+
+User -> Main: Besoin d'un srcset
+Main -> Factory: createResponsive('banner.jpg', 'Banner', { widths: [480, 768, 1024] })
+activate Factory
+
+Factory -> ImageService: getResponsiveSrcSet('images/banner.jpg', [480, 768, 1024])
+activate ImageService
+
+loop Pour chaque width
+    ImageService -> ImageService: getCompressedUrl('banner.jpg', { width })
+end
+
+ImageService --> Factory: [ { width: 480, url: '...' }, ... ]
+deactivate ImageService
+
+Factory -> Factory: Génère le HTML <img srcset="...">
+Factory --> Main: HTML généré
+deactivate Factory
+
+Main -> DOM: innerHTML = html
+DOM --> User: Image responsive affichée
+
+@enduml

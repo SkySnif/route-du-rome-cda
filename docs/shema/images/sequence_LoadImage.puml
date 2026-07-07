@@ -1,0 +1,44 @@
+@startuml
+!theme plain
+
+actor User
+participant ": Main" as Main
+participant ": ImageService" as ImageService
+participant ": ImageStrategyDetector" as StrategyDetector
+participant "Vite (import.meta.glob)" as Vite
+participant "DOM" as DOM
+
+User -> Main: Appel getImageUrl('hero.jpg')
+Main -> ImageService: getImageUrl('hero.jpg', options)
+activate ImageService
+
+ImageService -> StrategyDetector: getStrategy()
+activate StrategyDetector
+StrategyDetector -> StrategyDetector: detectOS()
+StrategyDetector -> StrategyDetector: detectFormat()
+StrategyDetector -> StrategyDetector: detectDPR()
+StrategyDetector --> ImageService: ImageStrategy { os: 'desktop', format: 'webp', dpr: 2 }
+deactivate StrategyDetector
+
+ImageService -> ImageService: Construit nom optimisé 'hero@2x.webp'
+ImageService -> ImageService: Vérifie OS spécifique 'hero-desktop@2x.webp'
+
+ImageService -> Vite: Vérifie images['../assets/images/hero-desktop@2x.webp']
+
+alt Image OS existe
+    Vite --> ImageService: URL hashée
+else Image optimisée existe
+    Vite --> ImageService: URL hashée
+else Fallback original
+    Vite --> ImageService: URL hashée
+end
+
+ImageService -> ImageService: Cache l'URL
+ImageService --> Main: URL de l'image
+deactivate ImageService
+
+Main -> DOM: setAttribute('src', url)
+DOM -> DOM: Affiche l'image
+DOM --> User: Image chargée
+
+@enduml

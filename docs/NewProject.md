@@ -34,15 +34,11 @@ pnpm i husky
 pnpm i --save-dev eslint typescript typescript-eslint
 pnpm i lint-staged --save-dev
 
-pnpm add --save-dev prettier
-pnpm i --save-dev eslint-config-prettier
+pnpm add --save-dev prettier eslint-config-prettier
 pnpm add --save-dev @eslint/js typescript-eslint
 pnpm add --save-dev @commitlint/cli @commitlint/config-conventional
 
-# Add vitest for testing
-pnpm i vitest
-
-# Add DOM for web test
+# Add vitest for testing & DOM for web test
 pnpm add --save-dev vitest jsdom @testing-library/dom @testing-library/user-event
 
 ```
@@ -150,4 +146,35 @@ to link husky to the dev environment run the command
 
 ```bash
 pnpm prepare
+```
+
+:warning: **The husky scripts neeed a lot of configuration as it use prettier; es-lint, commitlint.
+Base is to use the default configuration from the template vite project
+To test if the configuration is correct try to commit a minor change lie README**
+
+## :pencil: Font
+
+In order to repect what has been done we'll use the nunito font and not in CND but directly embedded in the source.
+
+Intall the font
+
+```bash
+npm install @fontsource-variable/nunito-sans
+```
+
+configure the css file
+
+```css
+body {
+  font-family: 'Nunito Sans Variable', sans-serif;
+}
+```
+
+in the code after you can use it :
+https://fontsource.org/fonts/nunito-sans/install
+
+for full usage
+
+```typescript
+import '@fontsource-variable/nunito-sans/full-italic.css'
 ```
