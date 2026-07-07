@@ -1,0 +1,28 @@
+@startuml Activity_Acceuils
+skinparam ConditionEndStyle hline
+
+start
+
+:Choix Métier (clicque sur icone NPC);
+
+repeat :Introduction du métier;
+    :Affichage les questions;
+    :Choix d'une question;
+    :Réponse à la question;
+repeat while ( Laisser la réponse se finir d'elle même ? ) is (non) not (oui)
+
+:Synthèse du métier avec vidéo YouTube;
+
+if ( Clique sur le bouton  Quête accomplie? )then (oui)
+    :Ajout de l'XP et mise à jour du niveau;
+    :Affichage de la fenêtre "Niveau Supérieur !";
+    :Affichage du Carnet de bord avec le nouveau badge;
+    note left: Etiquette __New__ sur le nouveau badge
+else (Clique sur le boutton Fermer)
+endif
+
+:Retour à la carte;
+
+stop
+
+@enduml

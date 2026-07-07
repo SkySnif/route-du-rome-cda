@@ -1,0 +1,89 @@
+@startuml
+' Diagramme de séquence pour "La Route du Rome"
+' Contexte : Interaction utilisateur avec un NPC pour une quête
+
+title "La Route du Rome - Scénario d'une Quête Métier"
+
+actor "Utilisateur" as User
+participant "Interface\nUtilisateur (UI)" as UI
+participant "Gestionnaire de\nDialogue (JS)" as DialogManager
+participant "Modèle de\nDonnées (State)" as Model
+participant "Carte Leaflet\n(Visualisation)" as Map
+
+== Démarrage d'une Quête ==
+User -> UI : Clique sur un marqueur NPC
+activate UI
+
+UI -> Map : Récupère les coordonnées du NPC
+activate Map
+Map --> UI : Coordonnées (lat, lng)
+deactivate Map
+
+UI -> DialogManager : openJob(npcJob)
+activate DialogManager
+
+DialogManager -> Model : Récupère les données du métier\n(questTitle, dialogue, xp, choix)
+Model --> DialogManager : Données du métier
+deactivate Model
+
+DialogManager -> UI : Affiche l'interface de dialogue\navec le texte du NPC
+deactivate DialogManager
+UI --> User : Affiche la boîte de dialogue
+deactivate UI
+
+== Déroulement du Dialogue ==
+User -> UI : Clique/Tape sur l'écran pour avancer
+
+UI -> DialogManager : advDlg()
+activate DialogManager
+
+DialogManager -> UI : Affiche la ligne de dialogue suivante
+UI --> User : Met à jour le texte
+
+alt Si le dialogue est terminé
+    DialogManager -> UI : Affiche les choix (boutons)
+    UI --> User : Propose des options
+else Si le dialogue n'est pas terminé
+    UI -> User : Attente de la prochaine interaction
+end
+
+== Choix de l'Utilisateur ==
+User -> UI : Sélectionne une option de réponse
+
+UI -> DialogManager : pickChoice(choix)
+activate DialogManager
+
+
+DialogManager -> UI : Affiche la réponse du NPC
+UI --> User : Affiche la réponse
+
+DialogManager -> UI : Ferme le dialogue et \nprépare la modale vidéo
+deactivate DialogManager
+
+== Visualisation du Métier et Validation ==
+UI -> UI : Ouvre la modale vidéo
+UI --> User : Affiche la vidéo/modal et les choix
+
+User -> UI : Clique sur "Quête accomplie !"
+
+UI -> DialogManager : validateQuest()
+activate DialogManager
+
+DialogManager -> Model : Valide la quête\n(id_metier, ajout des xp)
+Model --> DialogManager : Mise à jour de l'état (xp, badges)
+deactivate Model
+
+DialogManager -> Map : Met à jour le marqueur\n(icône 'done')
+activate Map
+Map --> DialogManager : Marqueur mis à jour
+deactivate Map
+
+DialogManager -> UI : Ferme la modale vidéo
+DialogManager -> UI : Affiche une notification de succès
+UI --> User : Affiche "🎉 Métier découvert ! +150 XP"
+
+DialogManager -> UI : (Optionnel) Ouvre le carnet de bord
+UI --> User : Affiche le carnet avec le nouveau badge
+deactivate DialogManager
+
+@enduml

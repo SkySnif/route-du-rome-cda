@@ -1,0 +1,228 @@
+@startuml "Architecture Ludique - V2"
+
+skinparam componentStyle rectangle
+skinparam classBackgroundColor LightBlue
+skinparam classBorderColor DarkSlateGray
+skinparam packageBackgroundColor LightYellow
+
+' =============================================
+' CŒUR DU JEU
+' =============================================
+
+package "Données" {
+    
+    class Explorator {
+        - id: string
+        - name: string
+        - xp: int
+        - completedQuests: List<string>
+        + addXP(amount: int): void
+        + completeQuest(questId: string): void
+        + isQuestCompleted(questId: string): boolean
+        + getLevel(): int
+        + getProgress(): float
+        + getTotalQuests(): int
+    }
+    note right of Explorator
+        XP total = 150 * nbQuestsComplete
+        Progression = nbQuests / totalQuests
+    end note
+    
+    class Professional {
+        - id: string
+        - name: string
+        - role: string
+        - photo: string
+        - location: string
+        - color: string
+        - sector: string
+    }
+    
+    class Quest {
+        - id: string
+        - title: string
+        - description: string
+        - professional: Professional
+        - dialogue: List<DialogueLine>
+        - choices: List<Choice>
+        - quiz: Quiz
+        - video: string
+        - videoTitle: string
+        - badge: Badge
+        + getXP(): int
+    }
+    note bottom of Quest
+        1 quête = 1 professionnel
+        1 quête = 1 badge
+    end note
+    
+    class DialogueLine {
+        - speaker: string
+        - text: string
+        - portrait: string
+        - isEnd: boolean
+    }
+    
+    class Choice {
+        - label: string
+        - reply: string
+    }
+    
+    class Badge {
+        - id: string
+        - name: string
+        - icon: string
+        - color: string
+        - questId: string
+        - isUnlocked: boolean
+    }
+}
+
+' =============================================
+' QUIZ
+' =============================================
+
+package "Quiz" {
+    
+    abstract class Quiz {
+        # questions: List<Question>
+        # currentIndex: int
+        - score: int
+        + start(): void
+        + getCurrentQuestion(): Question
+        + answer(questionId: string, answer: string): boolean
+        + getScore(): int
+        + getTotalQuestions(): int
+        + isComplete(): boolean
+        + calculateXP(baseXP: int): int
+    }
+    note bottom of Quiz
+        XP calculé selon le mode :
+        - Mode "simple" : 150 XP fixe
+        - Mode "proportionnel" : (bonnes / total) * baseXP
+    end note
+    
+    abstract class Question {
+        - id: string
+        - text: string
+        - hint: string
+        + validate(answer: string): boolean
+    }
+    
+    class MCQQuestion extends Question {
+        - options: List<string>
+        - correctIndex: int
+        + validate(answer: string): boolean
+        + getOptions(): List<string>
+    }
+    
+    class OpenQuestion extends Question {
+        - correctAnswer: string
+        - acceptedAnswers: List<string>
+        + validate(answer: string): boolean
+    }
+    
+    enum QuizMode {
+        SIMPLE
+        PROPORTIONNEL
+    }
+}
+
+' =============================================
+' GESTION D'ÉTAT
+' =============================================
+
+package "État & Sauvegarde" {
+    
+    class GameState {
+        - {static} KEY: string = "rdr_game"
+        - hero: string
+        - xp: int
+        - completed: List<string>
+        + {static} load(): GameState
+        + {static} save(state: GameState): void
+    }
+    
+    class GameStore {
+        - state: GameState
+        + {static} getInstance(): GameStore
+        + getState(): GameState
+        + updateHero(hero: string): void
+        + addXP(amount: int): void
+        + completeQuest(id: string): void
+        + reset(): void
+    }
+}
+
+' =============================================
+' GESTIONNAIRES
+' =============================================
+
+package "Gestionnaires" {
+    
+    class QuestManager {
+        - quests: List<Quest>
+        - currentQuest: Quest
+        - currentStep: int
+        + getAvailableQuests(): List<Quest>
+        + getNextQuest(): Quest
+        + startQuest(questId: string): void
+        + getDialogue(): DialogueLine
+        + nextDialogue(): DialogueLine
+        + getChoices(): List<Choice>
+        + pickChoice(choiceId: string): string
+        + getQuiz(): Quiz
+        + validateQuest(score: int): void
+    }
+    note right of QuestManager
+        Gère le flux complet d'une quête :
+        Dialogue → Choix → Quiz → Vidéo → Récompense
+    end note
+    
+    class QuizManager {
+        - quiz: Quiz
+        - mode: QuizMode
+        + startQuiz(quest: Quest): Quiz
+        + answerQuestion(questionId: string, answer: string): boolean
+        + getCurrentQuestion(): Question
+        + getScore(): int
+        + getTotal(): int
+        + calculateXP(): int
+        + isQuizComplete(): boolean
+    }
+    
+    class BadgeManager {
+        - badges: List<Badge>
+        + unlockBadge(questId: string): Badge
+        + getUnlockedBadges(): List<Badge>
+        + getLockedBadges(): List<Badge>
+        + getBadge(questId: string): Badge
+    }
+}
+
+' =============================================
+' RELATIONS
+' =============================================
+
+Professional "1" -- "1" Quest : a
+Quest "1" -- "1" Badge : débloque
+Quest "1" -- "0..*" DialogueLine : contient
+Quest "1" -- "0..*" Choice : propose
+Quest "1" -- "1" Quiz : inclut
+Quiz "1" -- "0..*" Question : contient
+MCQQuestion --|> Question
+OpenQuestion --|> Question
+Quiz "1" -- "1" QuizMode : utilise
+
+Explorator "1" -- "0..*" Badge : possède
+Explorator "1" -- "0..*" Quest : complète
+
+QuestManager "1" -- "0..*" Quest : gère
+QuestManager "1" -- "1" Explorator : met à jour
+QuizManager "1" -- "1" Quiz : exécute
+BadgeManager "1" -- "0..*" Badge : gère
+
+GameState "1" -- "1" Explorator : sauvegarde
+GameStore "1" -- "1" GameState : gère
+
+@enduml

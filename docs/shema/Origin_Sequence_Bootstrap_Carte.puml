@@ -1,0 +1,88 @@
+@startuml "Bootstrap de la Carte"
+' Diagramme de séquence pour l'initialisation de la carte et des NPC
+' Contexte : Le fichier jeu.html est chargé, le héros est choisi
+
+title "Bootstrap de la Carte - La Route du Rome"
+
+actor "Utilisateur" as User
+participant "Navigateur\n(HTML/CSS)" as Browser
+participant "Script Principal\n(JS - jeu.html)" as Script
+participant "API Leaflet\n(Carte)" as Leaflet
+participant "Modèle de Données\n(JOBS, S)" as Model
+participant "Interface Utilisateur\n(HUD, Dialogues)" as UI
+
+== 1. Chargement de la Page ==
+User -> Browser : Charge la page jeu.html
+activate Browser
+
+Browser -> Browser : Parse le DOM, charge les styles et les polices
+Browser -> Script : Déclenche l'événement 'DOMContentLoaded'
+activate Script
+
+== 2. Récupération du Personnage ==
+Script -> Script : Récupère le héros depuis l'URL ou le localStorage
+Script -> Script : Définit S.hero et applique l'UI du héros (applyHeroUI)
+Script -> UI : Met à jour les portraits et le nom dans l'interface
+activate UI
+
+== 3. Initialisation de la Carte Leaflet ==
+Script -> Leaflet : new L.Map('map', { center: [48.580, -1.960], zoom: 11 })
+activate Leaflet
+Leaflet -> Leaflet : Crée la carte avec les options de zoom et de centre
+
+Script -> Leaflet : L.tileLayer(...).addTo(gmap)
+Leaflet -> Leaflet : Ajoute les tuiles OSM avec le filtre CSS aquarelle
+
+Script -> Leaflet : gmap.on('click', function(e) { ... })
+Leaflet -> Leaflet : Ajoute un écouteur pour le déplacement du joueur sur la carte
+
+== 4. Placement des Marqueurs ==
+Script -> Model : Parcourir la liste JOBS
+activate Model
+Model --> Script : Retourne les données de chaque métier (lat, lng, icône, etc.)
+deactivate Model
+
+loop Pour chaque métier (job) dans JOBS
+    Script -> Leaflet : makeNPCMarker(job)
+    activate Leaflet
+    Leaflet -> Leaflet : Crée un marqueur personnalisé (L.divIcon) avec l'icône et le nom du NPC
+    Leaflet -> Leaflet : Ajoute le marqueur sur la carte (L.marker(...).addTo(gmap))
+    Leaflet -> Leaflet : Attache un événement 'click' au marqueur pour ouvrir la quête
+    deactivate Leaflet
+end
+
+Script -> Leaflet : makePlayerMarker()
+activate Leaflet
+Leaflet -> Leaflet : Crée le marqueur du joueur (portrait du héros)
+Leaflet -> Leaflet : Ajoute le marqueur sur la carte à la position initiale [48.5877, -2.0799]
+deactivate Leaflet
+
+== 5. Configuration de l'Interface et des HUDs ==
+Script -> UI : setQuest(firstQuest.questTitle, firstQuest.questDesc)
+activate UI
+UI -> UI : Met à jour le texte de la quête active dans le HUD
+deactivate UI
+
+Script -> Leaflet : updateDistHud(pMarker.getLatLng())
+activate Leaflet
+Leaflet -> Leaflet : Calcule la distance entre le joueur et le prochain NPC
+Leaflet -> UI : Met à jour le HUD de distance (#dist-hud)
+deactivate Leaflet
+
+Script -> Leaflet : initPathLines()
+activate Leaflet
+Leaflet -> Leaflet : Dessine les lignes (pointillées/pleines) entre le joueur et chaque NPC
+deactivate Leaflet
+
+Script -> Leaflet : updateNPCAccessibility()
+activate Leaflet
+Leaflet -> Leaflet : Vérifie quelles quêtes sont accessibles et met à jour l'aspect des marqueurs
+deactivate Leaflet
+
+== 6. Fin de l'Initialisation ==
+Script -> UI : L'interface est prête, la carte est affichée
+UI --> User : L'utilisateur peut interagir avec la carte
+deactivate UI
+deactivate Script
+deactivate Browser
+@enduml

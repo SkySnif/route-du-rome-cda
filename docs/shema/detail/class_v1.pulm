@@ -1,0 +1,677 @@
+@startuml "Architecture SOLID - La Route du Rome"
+
+' Diagramme de classes avec principes SOLID et composants complets
+' Version 2.0 - Architecture modulaire
+
+skinparam componentStyle rectangle
+skinparam classAttributeIconColor DarkSlateGray
+skinparam classBackgroundColor LightBlue
+skinparam classBorderColor DarkSlateGray
+skinparam packageBackgroundColor LightYellow
+
+' =============================================
+' INTERFACES (Principe d'Inversion de Dépendance)
+' =============================================
+interface IRenderable <<interface>> {
+    + render(): void
+    + getBounds(): Bounds
+}
+
+interface IInteractive <<interface>> {
+    + onClick(event: MouseEvent): void
+    + onHover(event: MouseEvent): void
+}
+
+interface IMediaPlayer <<interface>> {
+    + play(): void
+    + pause(): void
+    + stop(): void
+    + load(src: string): void
+}
+
+interface IDialogFlow <<interface>> {
+    + next(): void
+    + previous(): void
+    + getCurrentStep(): number
+    + isComplete(): boolean
+}
+
+interface IQuestValidator <<interface>> {
+    + validate(quest: Quest): boolean
+    + getReward(): Reward
+}
+
+interface IDataPersister <<interface>> {
+    + save(key: string, data: any): void
+    + load(key: string): any
+    + clear(key: string): void
+}
+
+' =============================================
+' PACKAGE : CŒUR DU JEU (Domain)
+' =============================================
+package "Domain (Cœur du Jeu)" {
+    
+    ' --- Héros (Explorator) ---
+    class Explorator {
+        - id: string
+        - name: string
+        - role: string
+        - portrait: Image
+        - xp: int
+        - level: int
+        - completedQuests: List<Quest>
+        + addXP(amount: int): void
+        + getCurrentLevel(): Level
+        + getProgress(): float
+        + completeQuest(quest: Quest): void
+    }
+    note right of Explorator
+        Principe S : Gère uniquement
+        les données et opérations
+        du joueur
+    end note
+    
+    ' --- Professionnel (Professional) ---
+    class Professional {
+        - id: string
+        - name: string
+        - role: string
+        - photo: Image
+        - location: GeoPoint
+        - sector: string
+        + getJobs(): List<Job>
+        + getDialogue(): Dialogue
+    }
+    
+    ' --- Métier (Job) ---
+    class Job {
+        - id: string
+        - name: string
+        - icon: string
+        - color: string
+        - xpReward: int
+        - category: JobCategory
+        - video: Video
+        - quest: Quest
+        + getDescription(): string
+        + getRequirements(): List<string>
+    }
+    
+    ' --- Catégorie de Métier ---
+    enum JobCategory {
+        MARITIME
+        AGRICULTURE
+        RESTAURATION
+        NUCLEAIRE
+        AIDE_PERSONNE
+        INDUSTRIE
+        PETITE_ENFANCE
+        MECANIQUE
+        CONSTRUCTION
+    }
+    
+    ' --- Quête (Quest) ---
+    class Quest {
+        - id: string
+        - title: string
+        - description: string
+        - status: QuestStatus
+        - steps: List<QuestStep>
+        - requiredXp: int
+        - reward: Reward
+        + start(): void
+        + complete(): void
+        + getNextStep(): QuestStep
+        + isAccessible(player: Explorator): boolean
+    }
+    
+    enum QuestStatus {
+        LOCKED
+        AVAILABLE
+        IN_PROGRESS
+        COMPLETED
+    }
+    
+    ' --- Étapes de Quête ---
+    class QuestStep {
+        - order: int
+        - type: StepType
+        - content: string
+        - validation: Validation
+        + execute(): void
+        + validate(): boolean
+    }
+    
+    enum StepType {
+        DIALOGUE
+        QUIZ
+        VIDEO
+        CHOICE
+    }
+    
+    ' --- Récompense ---
+    class Reward {
+        - xp: int
+        - badge: Badge
+        - unlockNext: boolean
+        + apply(player: Explorator): void
+    }
+    
+    ' --- Badge ---
+    class Badge {
+        - id: string
+        - name: string
+        - icon: string
+        - color: string
+        - job: Job
+        - isUnlocked: boolean
+        + unlock(): void
+    }
+}
+
+' =============================================
+' PACKAGE : INTERACTION & DIALOGUE
+' =============================================
+package "Interaction & Dialogue" {
+    
+    ' --- Dialogue abstrait (OCP) ---
+    abstract class Dialogue implements IDialogFlow {
+        # lines: List<DialogueLine>
+        # currentIndex: int
+        - isComplete: boolean
+        + next(): void
+        + previous(): void
+        + getCurrentStep(): int
+        + isComplete(): boolean
+        + getCurrentLine(): DialogueLine
+        + getLines(): List<DialogueLine>
+    }
+    note left of Dialogue
+        Principe O : Ouvert à l'extension
+        via héritage, fermé à la modification
+    end note
+    
+    ' --- Ligne de dialogue ---
+    class DialogueLine {
+        - speaker: string
+        - text: string
+        - choices: List<Choice>
+        - portrait: Image
+        - isEndOfDialogue: boolean
+        + hasChoices(): boolean
+        + getChoices(): List<Choice>
+    }
+    
+    ' --- Choix ---
+    class Choice {
+        - id: string
+        - text: string
+        - reply: string
+        - nextLine: int
+        - condition: Condition
+        + execute(): void
+    }
+    
+    ' --- Dialogue Explorateur ---
+    class ExploratorDialogue extends Dialogue {
+        - hero: Explorator
+        + getLines(): List<DialogueLine>
+    }
+    
+    ' --- Dialogue Professionnel ---
+    class ProfessionalDialogue extends Dialogue {
+        - professional: Professional
+        - job: Job
+        + getLines(): List<DialogueLine>
+    }
+    
+    ' --- Condition (Strategy Pattern) ---
+    interface Condition {
+        + evaluate(context: any): boolean
+    }
+    
+    class XPCondition implements Condition {
+        - minXp: int
+        + evaluate(context: Explorator): boolean
+    }
+    
+    class QuestCondition implements Condition {
+        - questId: string
+        + evaluate(context: Explorator): boolean
+    }
+}
+
+' =============================================
+' PACKAGE : QUIZ & ÉVALUATION
+' =============================================
+package "Quiz & Évaluation" {
+    
+    ' --- Quiz abstrait ---
+    abstract class Quiz {
+        # questions: List<Question>
+        # currentIndex: int
+        - score: int
+        + start(): void
+        + answer(question: Question, answer: string): boolean
+        + getScore(): int
+        + isPassed(): boolean
+        + getQuestions(): List<Question>
+    }
+    
+    ' --- Question ---
+    abstract class Question {
+        - id: string
+        - text: string
+        - hint: string
+        - difficulty: Difficulty
+        + validate(answer: string): boolean
+        + getHints(): List<string>
+    }
+    
+    enum Difficulty {
+        EASY
+        MEDIUM
+        HARD
+    }
+    
+    ' --- QCM ---
+    class MultipleChoiceQuestion extends Question {
+        - options: List<string>
+        - correctOption: int
+        + validate(answer: string): boolean
+        + getOptions(): List<string>
+    }
+    
+    ' --- Question Ouverte ---
+    class OpenQuestion extends Question {
+        - correctAnswer: string
+        - acceptedAnswers: List<string>
+        + validate(answer: string): boolean
+    }
+}
+
+' =============================================
+' PACKAGE : MÉDIAS (Images, Vidéos, Audio)
+' =============================================
+package "Médias (Media)" {
+    
+    ' --- Média abstrait ---
+    abstract class Media implements IRenderable {
+        # src: string
+        # type: MediaType
+        - metadata: Metadata
+        + render(): void
+        + getBounds(): Bounds
+        + load(): void
+        + getType(): MediaType
+    }
+    
+    enum MediaType {
+        IMAGE
+        VIDEO
+        AUDIO
+        YOUTUBE
+    }
+    
+    ' --- Image ---
+    class Image extends Media {
+        - width: int
+        - height: int
+        - alt: string
+        + render(): void
+        + getBounds(): Bounds
+        + resize(width: int, height: int): void
+    }
+    
+    ' --- Vidéo ---
+    class Video extends Media implements IMediaPlayer {
+        - duration: int
+        - currentTime: int
+        - isPlaying: boolean
+        + play(): void
+        + pause(): void
+        + stop(): void
+        + load(src: string): void
+        + getThumbnail(): Image
+    }
+    
+    ' --- Audio ---
+    class Audio extends Media implements IMediaPlayer {
+        - duration: int
+        - volume: float
+        - isPlaying: boolean
+        + play(): void
+        + pause(): void
+        + stop(): void
+        + load(src: string): void
+        + setVolume(volume: float): void
+    }
+    
+    ' --- YouTube Video ---
+    class YouTubeVideo extends Video {
+        - videoId: string
+        - embedUrl: string
+        + load(src: string): void
+        + getEmbedUrl(): string
+    }
+    
+    ' --- Métadonnées ---
+    class Metadata {
+        - title: string
+        - description: string
+        - author: string
+        - creationDate: Date
+        - tags: List<string>
+        + getTitle(): string
+        + getDescription(): string
+    }
+}
+
+' =============================================
+' PACKAGE : CARTE & GÉOLOCALISATION
+' =============================================
+package "Carte & Géolocalisation" {
+    
+    ' --- Carte ---
+    class Map implements IRenderable, IInteractive {
+        - center: GeoPoint
+        - zoom: int
+        - markers: List<Marker>
+        - paths: List<Path>
+        - tiles: TileLayer
+        + render(): void
+        + onClick(event: MouseEvent): void
+        + onHover(event: MouseEvent): void
+        + addMarker(marker: Marker): void
+        + removeMarker(marker: Marker): void
+        + setCenter(point: GeoPoint): void
+        + setZoom(zoom: int): void
+        + drawPath(start: GeoPoint, end: GeoPoint): Path
+    }
+    
+    ' --- Point géographique ---
+    class GeoPoint {
+        - lat: float
+        - lng: float
+        + distanceTo(other: GeoPoint): float
+        + toString(): string
+    }
+    
+    ' --- Marqueur ---
+    abstract class Marker implements IRenderable, IInteractive {
+        # position: GeoPoint
+        # icon: Image
+        # label: string
+        # isInteractive: boolean
+        + render(): void
+        + onClick(event: MouseEvent): void
+        + onHover(event: MouseEvent): void
+        + getPosition(): GeoPoint
+        + setPosition(point: GeoPoint): void
+    }
+    
+    ' --- Marqueur NPC ---
+    class NPCMarker extends Marker {
+        - professional: Professional
+        - quest: Quest
+        - isCompleted: boolean
+        - order: int
+        + render(): void
+        + onClien(event: MouseEvent): void
+        + getQuest(): Quest
+        + isAccessible(): boolean
+    }
+    
+    ' --- Marqueur Joueur ---
+    class PlayerMarker extends Marker {
+        - player: Explorator
+        - portrait: Image
+        + render(): void
+        + updatePosition(): void
+        + getDistanceTo(marker: Marker): float
+    }
+    
+    ' --- Chemin ---
+    class Path {
+        - points: List<GeoPoint>
+        - color: string
+        - style: PathStyle
+        - isDashed: boolean
+        + render(): void
+        + getLength(): float
+        + getBounds(): Bounds
+    }
+    
+    enum PathStyle {
+        SOLID
+        DASHED
+        DOTTED
+    }
+    
+    ' --- Couche de tuiles ---
+    class TileLayer {
+        - urlTemplate: string
+        - attribution: string
+        - maxZoom: int
+        - subdomains: List<string>
+        + render(): void
+        + getTileUrl(x: int, y: int, z: int): string
+    }
+}
+
+' =============================================
+' PACKAGE : GESTION D'ÉTAT & PERSISTANCE
+' =============================================
+package "Gestion d'État & Persistance" {
+    
+    ' --- Store (Singleton) ---
+    class Store implements IDataPersister {
+        - {static} instance: Store
+        - state: AppState
+        - {private} Store(): void
+        + {static} getInstance(): Store
+        + save(key: string, data: any): void
+        + load(key: string): any
+        + clear(key: string): void
+        + getState(): AppState
+        + dispatch(action: Action): void
+    }
+    note bottom of Store
+        Principe S : Gère uniquement
+        l'état global et la persistance
+    end note
+    
+    ' --- État Application ---
+    class AppState {
+        - hero: Explorator
+        - xp: int
+        - completedQuests: List<string>
+        - currentJob: Job
+        - currentDialog: Dialogue
+        - isDialogOpen: boolean
+        - isVideoOpen: boolean
+        - isCarnetOpen: boolean
+        + toJSON(): object
+        + fromJSON(data: object): void
+    }
+    
+    ' --- Action (Redux Pattern) ---
+    class Action {
+        - type: ActionType
+        - payload: any
+        + getType(): ActionType
+        + getPayload(): any
+    }
+    
+    enum ActionType {
+        SET_HERO
+        ADD_XP
+        COMPLETE_QUEST
+        OPEN_DIALOG
+        CLOSE_DIALOG
+        OPEN_VIDEO
+        CLOSE_VIDEO
+        OPEN_CARNET
+        CLOSE_CARNET
+        SET_CURRENT_JOB
+        UPDATE_POSITION
+    }
+}
+
+' =============================================
+' PACKAGE : SERVICES (Couche Métier)
+' =============================================
+package "Services" {
+    
+    ' --- Service Quête ---
+    class QuestService {
+        - questRepository: QuestRepository
+        + getAvailableQuests(player: Explorator): List<Quest>
+        + startQuest(quest: Quest, player: Explorator): void
+        + completeQuest(quest: Quest, player: Explorator): Reward
+        + getNextQuest(player: Explorator): Quest
+    }
+    note right of QuestService
+        Principe S : Gère uniquement
+        la logique des quêtes
+    end note
+    
+    ' --- Service Dialogue ---
+    class DialogueService {
+        - dialogueRepository: DialogueRepository
+        + getDialogue(job: Job): Dialogue
+        + processChoice(choice: Choice, context: any): DialogueLine
+        + getNextLine(dialogue: Dialogue): DialogueLine
+    }
+    
+    ' --- Service Média ---
+    class MediaService {
+        - mediaRepository: MediaRepository
+        + loadMedia(src: string): Media
+        + getVideo(job: Job): Video
+        + getImage(path: string): Image
+        + preloadMedia(job: Job): void
+    }
+    
+    ' --- Service Carte ---
+    class MapService {
+        - mapRepository: MapRepository
+        + getMap(): Map
+        + getNPCMarkers(): List<NPCMarker>
+        + getPlayerMarker(): PlayerMarker
+        + getPaths(): List<Path>
+        + calculateDistance(from: GeoPoint, to: GeoPoint): float
+    }
+}
+
+' =============================================
+' PACKAGE : REPOSITORIES (Accès aux Données)
+' =============================================
+package "Repositories" {
+    
+    interface QuestRepository {
+        + findAll(): List<Quest>
+        + findById(id: string): Quest
+        + findByCategory(category: JobCategory): List<Quest>
+        + save(quest: Quest): void
+        + delete(quest: Quest): void
+    }
+    
+    interface DialogueRepository {
+        + findByJob(jobId: string): Dialogue
+        + findAll(): List<Dialogue>
+        + save(dialogue: Dialogue): void
+    }
+    
+    interface MediaRepository {
+        + findVideo(jobId: string): Video
+        + findImage(path: string): Image
+        + save(media: Media): void
+    }
+    
+    interface MapRepository {
+        + getMapConfig(): MapConfig
+        + getNPCLocations(): List<GeoPoint>
+        + saveMarker(marker: Marker): void
+    }
+    
+    class MapConfig {
+        - center: GeoPoint
+        - zoom: int
+        - tileLayer: TileLayer
+        + getCenter(): GeoPoint
+        + getZoom(): int
+    }
+}
+
+' =============================================
+' RELATIONS & ASSOCIATIONS
+' =============================================
+
+' --- Domain ---
+Explorator "1" -- "0..*" Quest : completes
+Professional "1" -- "0..*" Job : offers
+Job "1" -- "1" Quest : requires
+Job "1" -- "1" JobCategory : categorizedBy
+Job "1" -- "1" Video : includes
+Quest "1" -- "0..*" QuestStep : contains
+Quest "1" -- "1" Reward : gives
+Reward "1" -- "0..1" Badge : unlocks
+
+' --- Dialogue ---
+Dialogue "1" -- "0..*" DialogueLine : contains
+DialogueLine "0..*" -- "0..*" Choice : offers
+ProfessionalDialogue --|> Dialogue
+ExploratorDialogue --|> Dialogue
+Professional "1" -- "1" ProfessionalDialogue : uses
+Explorator "1" -- "1" ExploratorDialogue : uses
+
+' --- Quiz ---
+Quiz "1" -- "0..*" Question : contains
+MultipleChoiceQuestion --|> Question
+OpenQuestion --|> Question
+
+' --- Medias ---
+Image --|> Media
+Video --|> Media
+YouTubeVideo --|> Video
+Audio --|> Media
+
+' --- Map ---
+Map "1" -- "0..*" Marker : contains
+Marker "1" -- "1" GeoPoint : positionedAt
+NPCMarker --|> Marker
+PlayerMarker --|> Marker
+Map "1" -- "0..*" Path : contains
+Map "1" -- "1" TileLayer : uses
+
+' --- State & Persistance ---
+Store "1" -- "1" AppState : manages
+Store ..> IDataPersister : implements
+AppState "1" -- "0..1" Explorator : tracks
+AppState "1" -- "0..1" Job : tracks
+
+' --- Services ---
+QuestService ..> QuestRepository : uses
+QuestService ..> Store : uses
+DialogueService ..> DialogueRepository : uses
+MediaService ..> MediaRepository : uses
+MapService ..> MapRepository : uses
+
+' --- Conditions ---
+Condition <|.. XPCondition
+Condition <|.. QuestCondition
+
+' --- Interfaces ---
+IRenderable <|.. Media
+IRenderable <|.. Map
+IRenderable <|.. Marker
+IInteractive <|.. Map
+IInteractive <|.. Marker
+IMediaPlayer <|.. Video
+IDialogFlow <|.. Dialogue
+IQuestValidator <|.. QuestService
+IDataPersister <|.. Store
+
+@enduml

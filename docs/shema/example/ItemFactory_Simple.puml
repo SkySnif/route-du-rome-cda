@@ -1,0 +1,142 @@
+@startuml
+skinparam class {
+    BackgroundColor white
+    BorderColor black
+    ArrowColor black
+}
+
+' ==================== CONFIGURATION ====================
+class DatabaseConfig {
+    - type: DatabaseType
+    - host: string
+    - port: number
+    - database: string
+    - username: string
+    - password: string
+    + getType(): DatabaseType
+    + getConnectionString(): string
+}
+
+' ==================== DATABASE CONNECTIONS ====================
+interface IDatabaseConnection <<interface>> {
+    + query~T~(sql: string, params: unknown[]): Promise~QueryResult~T~~
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+}
+
+class PgDatabaseConnection {
+    - pool: Pool
+    + PgDatabaseConnection(config: DatabaseConfig)
+    + query~T~(sql: string, params: unknown[]): Promise~QueryResult~T~~
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+}
+
+class MySqlDatabaseConnection {
+    - pool: Pool
+    + MySqlDatabaseConnection(config: DatabaseConfig)
+    + query~T~(sql: string, params: unknown[]): Promise~QueryResult~T~~
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+}
+
+' ==================== REPOSITORIES ====================
+interface IItemRepository <<interface>> {
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class PgItemRepository {
+    - db: IDatabaseConnection
+    + PgItemRepository(db: IDatabaseConnection)
+    - rowToItem(row: IItemRow): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class MySqlItemRepository {
+    - db: IDatabaseConnection
+    + MySqlItemRepository(db: IDatabaseConnection)
+    - rowToItem(row: IMySqlItemRow): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+' ==================== FACTORY AVANCÉE ====================
+class RepositoryFactory {
+    - config: DatabaseConfig
+    - connections: Map~DatabaseType, IDatabaseConnection~
+    + RepositoryFactory(config: DatabaseConfig)
+    - getConnection(type: DatabaseType): IDatabaseConnection
+    + createItemRepository(): IItemRepository
+    + createUserRepository(): IUserRepository
+    + createTagRepository(): ITagRepository
+}
+
+enum DatabaseType {
+    + POSTGRESQL
+    + MYSQL
+}
+
+' ==================== DEPENDENCY INJECTION ====================
+class ServiceContainer {
+    - config: DatabaseConfig
+    - factory: RepositoryFactory
+    + ServiceContainer(config: DatabaseConfig)
+    + getItemService(): ItemService
+    + getUserService(): UserService
+}
+
+' ==================== RELATIONSHIPS ====================
+' Database connections
+IDatabaseConnection <|.. PgDatabaseConnection : implements
+IDatabaseConnection <|.. MySqlDatabaseConnection : implements
+
+' Repository relationships
+IItemRepository <|.. PgItemRepository : implements
+IItemRepository <|.. MySqlItemRepository : implements
+
+' Factory relationships
+RepositoryFactory --> DatabaseConfig : depends on
+RepositoryFactory --> DatabaseType : depends on
+RepositoryFactory --> IDatabaseConnection : manages
+RepositoryFactory --> IItemRepository : creates
+
+' Database connection relationships
+PgItemRepository --> IDatabaseConnection : depends on (abstraction)
+MySqlItemRepository --> IDatabaseConnection : depends on (abstraction)
+PgDatabaseConnection --> DatabaseConfig : uses
+MySqlDatabaseConnection --> DatabaseConfig : uses
+
+' Service container
+ServiceContainer --> DatabaseConfig : depends on
+ServiceContainer --> RepositoryFactory : uses
+ServiceContainer --> ItemService : creates
+
+note right of RepositoryFactory
+    Advanced factory with:
+    - Connection pooling
+    - Connection caching
+    - Multiple repository creation
+    - Centralized configuration
+end note
+
+note right of ServiceContainer
+    Dependency Injection Container
+    Manages service lifecycle
+    Centralizes instantiation
+end note
+
+@enduml

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Route du Rome — Jeu</title>
+<style>
+:root{
+  --navy:#1D1E3C; --violet:#69408C; --v2:#8B5BB8;
+  --pink:#EB94C2; --yellow:#FFCC52; --accent:#406BDE;
+  --coral:#EB6366; --sky:#B0BFF0; --plum:#D9C9E5;
+  --muted:#A99BBF; --text:#F0ECF8; --panel:rgba(18,14,36,0.96);
+  --gold:#FFDE8C;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;}
+body{font-family:'Nunito',sans-serif;color:var(--text);}
+/* ══ QUEST HUD ══ */
+#qhud{
+  position:fixed;top:82px;left:16px;z-index:200;
+  background:rgba(18,14,36,0.9);border:1.5px solid rgba(105,64,140,0.5);
+  border-radius:12px;padding:12px 18px;max-width:280px;backdrop-filter:blur(6px);
+}
+#qhud h3{font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--violet);margin-bottom:5px;}
+#q-title{font-size:15px;font-weight:800;color:#fff;}
+#q-desc{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;}
+</style>
+<body>
+
+<!-- QUEST HUD -->
+<div id="qhud">
+  <h3>📋 Quête active</h3>
+  <div id="q-title">Explore la région !</div>
+  <div id="q-desc">Clique sur un personnage pour lui parler.</div>
+</div>
+</body>

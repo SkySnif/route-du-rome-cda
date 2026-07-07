@@ -1,0 +1,70 @@
+@startuml
+' Diagramme de séquence pour "La Route du Rome" - Version Complète
+' Contexte : Choix du héros, séquence d'introduction, puis transition vers le jeu
+
+title "La Route du Rome - Scénario Complet (Choix du Héros → Jeu)"
+
+actor "Utilisateur" as User
+participant "Écran de\nSélection (HTML)" as SelectionScreen
+participant "Gestionnaire de\nSéquence (JS)" as SequenceManager
+participant "Écran de Jeu\n(Intro Map)" as GameScreen
+participant "Vidéo\nPlein Écran" as VideoPlayer
+participant "Interface de\nDialogue (JS)" as DialogUI
+participant "Popup Héros\n(JS)" as PopupUI
+
+== 1. Sélection du Personnage ==
+User -> SelectionScreen : Clique sur la carte "Élio" ou "Élia"
+activate SelectionScreen
+
+SelectionScreen -> SelectionScreen : Récupère les données du héros (HEROES[key])
+SelectionScreen -> SequenceManager : launch(key)
+activate SequenceManager
+
+SequenceManager -> SelectionScreen : Cache l'écran de sélection
+SequenceManager -> GameScreen : Affiche l'écran de jeu\n(et initialise la carte)
+activate GameScreen
+deactivate SelectionScreen
+
+== 2. Lancement de la Vidéo d'Introduction ==
+SequenceManager -> VideoPlayer : startSequence(h, portraitSrc)
+activate VideoPlayer
+
+VideoPlayer -> VideoPlayer : Charge la vidéo du héros (h.video)
+VideoPlayer -> VideoPlayer : Joue la vidéo
+VideoPlayer --> User : Affiche la vidéo en plein écran
+
+== 3. Dialogue Incrusté sur la Vidéo ==
+VideoPlayer -> DialogUI : startDlg(h.lines) (après un délai)
+activate DialogUI
+
+DialogUI -> DialogUI : Affiche la première ligne de dialogue
+DialogUI --> User : Affiche le dialogue texte
+
+loop Pour chaque ligne de dialogue
+    User -> DialogUI : Clic / Appui sur "Espace" pour avancer
+    DialogUI -> DialogUI : Affiche la ligne suivante
+    DialogUI --> User : Met à jour le texte
+end
+
+User -> DialogUI : Clic sur "X" ou fin du dialogue
+DialogUI -> DialogUI : closeDlg()
+deactivate DialogUI
+
+== 4. Affichage du Popup du Héros ==
+VideoPlayer -> PopupUI : showPopup()
+activate PopupUI
+
+PopupUI -> PopupUI : Remplit les informations\n(portrait, nom, bio, barre XP)
+PopupUI --> User : Affiche la popup récapitulative
+
+User -> PopupUI : Clique sur "Démarrer l'aventure !"
+PopupUI -> PopupUI : goToGame()
+deactivate PopupUI
+
+== 5. Transition vers le Jeu Principal ==
+PopupUI -> GameScreen : Redirige vers 'jeu.html?hero=elio'
+GameScreen --> User : Charge la page principale du jeu
+deactivate GameScreen
+deactivate SequenceManager
+deactivate VideoPlayer
+@enduml

@@ -1,0 +1,121 @@
+@startuml
+!theme plain
+
+' ===== INTERFACES =====
+interface ImageOptions {
+  +os: 'ios' | 'android' | 'desktop'
+  +format: 'avif' | 'webp' | 'png' | 'jpg' | 'jpeg' | 'gif' | 'svg'
+  +dpr: number
+  +width: number
+  +quality: number
+  +fallback: string
+}
+
+interface ImageStrategy {
+  +os: 'ios' | 'android' | 'desktop'
+  +format: 'avif' | 'webp' | 'png' | 'jpg' | 'jpeg' | 'gif' | 'svg'
+  +dpr: number
+  +offline: boolean
+}
+
+interface ResponsiveBreakpoint {
+  +width: number
+  +url: string
+}
+
+interface ImageFactoryConfig {
+  +folder: string
+  +defaultFormat: ImageOptions.format
+  +defaultQuality: number
+  +defaultWidth: number
+}
+
+interface LazyImageOptions {
+  +root: Element | null
+  +rootMargin: string
+  +threshold: number | number[]
+  +onLoad: Function
+  +onError: Function
+}
+
+' ===== CLASSES =====
+class ImageStrategyDetector {
+  -instance: ImageStrategyDetector
+  -strategy: ImageStrategy
+  -constructor()
+  +{static} getInstance(): ImageStrategyDetector
+  -detectStrategy(): ImageStrategy
+  -detectOS(): 'ios' | 'android' | 'desktop'
+  -detectFormat(): 'avif' | 'webp' | 'png' | 'jpg' | 'jpeg' | 'gif' | 'svg'
+  -detectDPR(): number
+  +getStrategy(): ImageStrategy
+  +updateStrategy(): void
+  +listenToOnlineStatus(callback: (boolean) => void): Function
+}
+
+class ImageService {
+  -strategyDetector: ImageStrategyDetector
+  -cache: Map<string, string>
+  -imageCache: Map<string, HTMLImageElement>
+  +constructor()
+  +getImageUrl(fileName: string, options?: Partial<ImageOptions>): string
+  +getCompressedUrl(fileName: string, options?: Partial<ImageOptions>): string
+  +getResponsiveSrcSet(fileName: string, widths?: number[]): ResponsiveBreakpoint[]
+  +getResponsiveImageHtml(fileName: string, alt: string, options?: any): string
+  +preloadImage(url: string): Promise<HTMLImageElement>
+  +preloadForOffline(fileNames: string[]): Promise<void>
+  +getBlurPlaceholder(fileName: string): string
+  +clearCache(): void
+}
+
+class LazyImageLoader {
+  -observer: IntersectionObserver
+  -options: LazyImageOptions
+  +constructor(options?: LazyImageOptions)
+  -handleIntersection(entries: IntersectionObserverEntry[]): void
+  -loadImage(img: HTMLImageElement): void
+  +observe(element: HTMLImageElement): void
+  +observeAll(elements: NodeListOf<HTMLImageElement>): void
+  +disconnect(): void
+}
+
+class ImageFactory {
+  -config: ImageFactoryConfig
+  +constructor(config: ImageFactoryConfig)
+  +create(fileName: string, options?: Partial<ImageOptions>): string
+  +createWithFallback(fileName: string, fallbackFileName: string, options?: Partial<ImageOptions>): string
+  +createResponsive(fileName: string, alt: string, options?: any): string
+}
+
+class HeroComponent {
+  -element: HTMLElement
+  -lazyLoader: LazyImageLoader
+  +constructor(selector: string)
+  -render(): void
+  +destroy(): void
+}
+
+' ===== RELATIONS =====
+ImageService --> ImageStrategyDetector : utilise
+ImageService ..> ImageOptions : utilise
+ImageService ..> ResponsiveBreakpoint : retourne
+ImageService ..> ImageStrategy : utilise
+
+LazyImageLoader --> ImageService : utilise
+LazyImageLoader ..> LazyImageOptions : utilise
+
+ImageFactory --> ImageService : utilise
+ImageFactory ..> ImageFactoryConfig : utilise
+ImageFactory ..> ImageOptions : utilise
+
+HeroComponent --> ImageService : utilise
+HeroComponent --> ImageFactory : utilise
+HeroComponent --> LazyImageLoader : utilise
+
+ImageStrategyDetector ..> ImageStrategy : crée
+ImageStrategyDetector ..> ImageOptions : utilise
+
+' ===== NOTES =====
+note top of ImageStrategyDetector : << Singleton >>
+note top of ImageService : << Singleton >>
+@enduml

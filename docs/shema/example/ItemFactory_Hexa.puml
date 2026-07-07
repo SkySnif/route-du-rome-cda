@@ -1,0 +1,191 @@
+@startuml
+skinparam class {
+    BackgroundColor white
+    BorderColor black
+    ArrowColor black
+}
+
+' ==================== DOMAIN PORTS ====================
+interface IItemRepositoryPort <<interface>> {
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+interface IStoragePort <<interface>> {
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+}
+
+' ==================== DOMAIN ====================
+class ItemService {
+    - itemRepository: IItemRepositoryPort
+    - slugGenerator: ISlugGenerator
+    - contentTypeValidator: IContentTypeValidator
+    + ItemService(itemRepository: IItemRepositoryPort, slugGenerator: ISlugGenerator, contentTypeValidator: IContentTypeValidator)
+    + create(userId: string, dto: CreateItemDto): Promise~IItem~
+    + update(userId: string, itemId: string, dto: UpdateItemDto): Promise~IItem~
+    + findById(userId: string, itemId: string): Promise~IItem~
+    + delete(userId: string, itemId: string): Promise~void~
+    + listByUser(userId: string, options: ListOptions): Promise~PaginatedResult~IItem~~
+}
+
+' ==================== ADAPTERS ====================
+' SQL Adapters
+class PgRepositoryAdapter {
+    - storage: IStoragePort
+    + PgRepositoryAdapter(storage: IStoragePort)
+    - rowToItem(row: any): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class MySqlRepositoryAdapter {
+    - storage: IStoragePort
+    + MySqlRepositoryAdapter(storage: IStoragePort)
+    - rowToItem(row: any): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+' File Adapters
+class JsonRepositoryAdapter {
+    - storage: IStoragePort
+    + JsonRepositoryAdapter(storage: IStoragePort)
+    - rowToItem(row: any): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class XmlRepositoryAdapter {
+    - storage: IStoragePort
+    + XmlRepositoryAdapter(storage: IStoragePort)
+    - rowToItem(row: any): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+' ==================== STORAGE IMPLEMENTATIONS ====================
+class PgStorageAdapter {
+    - pool: Pool
+    + PgStorageAdapter(config: DatabaseConfig)
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+}
+
+class JsonStorageAdapter {
+    - basePath: string
+    - cache: Map~string, any[]~
+    + JsonStorageAdapter(basePath: string)
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+}
+
+class XmlStorageAdapter {
+    - basePath: string
+    - cache: Map~string, any[]~
+    + XmlStorageAdapter(basePath: string)
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+}
+
+' ==================== ADAPTER FACTORY ====================
+class AdapterFactory {
+    + {static} createRepository(type: StorageType, storage: IStoragePort): IItemRepositoryPort
+    + {static} createStorage(type: StorageType, config: any): IStoragePort
+}
+
+' ==================== DEPENDENCY INJECTION ====================
+class Application {
+    - config: AppConfig
+    - storage: IStoragePort
+    - repository: IItemRepositoryPort
+    - itemService: ItemService
+    + Application(config: AppConfig)
+    + initialize(): Promise~void~
+    + getItemService(): ItemService
+    - setupAdapters(): void
+}
+
+enum StorageType {
+    + POSTGRESQL
+    + MYSQL
+    + JSON_FILE
+    + XML_FILE
+}
+
+' ==================== RELATIONSHIPS ====================
+' Domain ports
+IItemRepositoryPort <|.. PgRepositoryAdapter : implements
+IItemRepositoryPort <|.. MySqlRepositoryAdapter : implements
+IItemRepositoryPort <|.. JsonRepositoryAdapter : implements
+IItemRepositoryPort <|.. XmlRepositoryAdapter : implements
+
+IStoragePort <|.. PgStorageAdapter : implements
+IStoragePort <|.. JsonStorageAdapter : implements
+IStoragePort <|.. XmlStorageAdapter : implements
+
+' Dependencies
+PgRepositoryAdapter --> IStoragePort : depends on
+MySqlRepositoryAdapter --> IStoragePort : depends on
+JsonRepositoryAdapter --> IStoragePort : depends on
+XmlRepositoryAdapter --> IStoragePort : depends on
+
+ItemService --> IItemRepositoryPort : depends on (domain port)
+
+' Factory
+AdapterFactory --> IItemRepositoryPort : creates
+AdapterFactory --> IStoragePort : creates
+AdapterFactory --> StorageType : depends on
+
+' Application
+Application --> AdapterFactory : uses
+Application --> ItemService : creates
+
+note right of IStoragePort
+    Storage Port (Secondary/Driven)
+    Defines how domain interacts
+    with external storage
+end note
+
+note right of IItemRepositoryPort
+    Repository Port (Secondary/Driven)
+    Domain-specific operations
+    Independent of technology
+end note
+
+note right of AdapterFactory
+    Hexagonal Architecture:
+    - Clean separation of concerns
+    - Domain is technology-agnostic
+    - Easy to switch implementations
+end note
+
+@enduml

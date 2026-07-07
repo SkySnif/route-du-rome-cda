@@ -1,0 +1,7 @@
+{{block "DeploymentSummary"}}
+
+{{#if includeAiDrafts}}
+{{block "AiSectionDraft" sectionId="07-deployment" heading="AI Draft" headingLevel=3}}
+{{else}}
+{{block "Arc42SectionDiagrams" sectionId="07-deployment" heading="Deployment diagrams" headingLevel=3 omitHeading=true explainAfter=true}}
+{{/if}}

@@ -1,0 +1,127 @@
+@startuml
+skinparam class {
+    BackgroundColor white
+    BorderColor black
+    ArrowColor black
+}
+
+' ==================== STORAGE STRATEGIES ====================
+interface IStorageStrategy <<interface>> {
+    + executeSelect(collection: string, filter: Record~string, unknown~): Promise~any[]~
+    + executeInsert(collection: string, data: Record~string, unknown~): Promise~any~
+    + executeUpdate(collection: string, filter: Record~string, unknown~, data: Record~string, unknown~): Promise~any~
+    + executeDelete(collection: string, filter: Record~string, unknown~): Promise~number~
+    + executeExists(collection: string, filter: Record~string, unknown~): Promise~boolean~
+    + beginTransaction(): Promise~void~
+    + commitTransaction(): Promise~void~
+    + rollbackTransaction(): Promise~void~
+}
+
+class SqlStorageStrategy {
+    - connection: IDatabaseConnection
+    + SqlStorageStrategy(connection: IDatabaseConnection)
+    + executeSelect(collection: string, filter: Record~string, unknown~): Promise~any[]~
+    + executeInsert(collection: string, data: Record~string, unknown~): Promise~any~
+    + executeUpdate(collection: string, filter: Record~string, unknown~, data: Record~string, unknown~): Promise~any~
+    + executeDelete(collection: string, filter: Record~string, unknown~): Promise~number~
+    + executeExists(collection: string, filter: Record~string, unknown~): Promise~boolean~
+    + beginTransaction(): Promise~void~
+    + commitTransaction(): Promise~void~
+    + rollbackTransaction(): Promise~void~
+}
+
+class JsonStorageStrategy {
+    - basePath: string
+    - cache: Map~string, any[]~
+    + JsonStorageStrategy(basePath: string)
+    + executeSelect(collection: string, filter: Record~string, unknown~): Promise~any[]~
+    + executeInsert(collection: string, data: Record~string, unknown~): Promise~any~
+    + executeUpdate(collection: string, filter: Record~string, unknown~, data: Record~string, unknown~): Promise~any~
+    + executeDelete(collection: string, filter: Record~string, unknown~): Promise~number~
+    + executeExists(collection: string, filter: Record~string, unknown~): Promise~boolean~
+    + beginTransaction(): Promise~void~
+    + commitTransaction(): Promise~void~
+    + rollbackTransaction(): Promise~void~
+}
+
+class XmlStorageStrategy {
+    - basePath: string
+    - cache: Map~string, any[]~
+    + XmlStorageStrategy(basePath: string)
+    + executeSelect(collection: string, filter: Record~string, unknown~): Promise~any[]~
+    + executeInsert(collection: string, data: Record~string, unknown~): Promise~any~
+    + executeUpdate(collection: string, filter: Record~string, unknown~, data: Record~string, unknown~): Promise~any~
+    + executeDelete(collection: string, filter: Record~string, unknown~): Promise~number~
+    + executeExists(collection: string, filter: Record~string, unknown~): Promise~boolean~
+    + beginTransaction(): Promise~void~
+    + commitTransaction(): Promise~void~
+    + rollbackTransaction(): Promise~void~
+}
+
+' ==================== REPOSITORY WITH STRATEGY ====================
+class ItemRepository {
+    - storage: IStorageStrategy
+    + ItemRepository(storage: IStorageStrategy)
+    - rowToItem(row: any): Item
+    - buildFilter(options: IItemListOptions): Record~string, unknown~
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+' ==================== STORAGE FACTORY ====================
+class StorageStrategyFactory {
+    + {static} create(type: StorageType, config: any): IStorageStrategy
+    + {static} createFromConfig(config: AppConfig): IStorageStrategy
+}
+
+enum StorageType {
+    + POSTGRESQL
+    + MYSQL
+    + JSON_FILE
+    + XML_FILE
+}
+
+' ==================== SERVICE ====================
+class ItemService {
+    - itemRepository: ItemRepository
+    - slugGenerator: ISlugGenerator
+    - contentTypeValidator: IContentTypeValidator
+    + ItemService(itemRepository: ItemRepository, slugGenerator: ISlugGenerator, contentTypeValidator: IContentTypeValidator)
+    + create(userId: string, dto: CreateItemDto): Promise~IItem~
+    + update(userId: string, itemId: string, dto: UpdateItemDto): Promise~IItem~
+    + findById(userId: string, itemId: string): Promise~IItem~
+    + delete(userId: string, itemId: string): Promise~void~
+    + listByUser(userId: string, options: ListOptions): Promise~PaginatedResult~IItem~~
+}
+
+' ==================== RELATIONSHIPS ====================
+IStorageStrategy <|.. SqlStorageStrategy : implements
+IStorageStrategy <|.. JsonStorageStrategy : implements
+IStorageStrategy <|.. XmlStorageStrategy : implements
+
+ItemRepository --> IStorageStrategy : depends on
+
+StorageStrategyFactory --> IStorageStrategy : creates
+StorageStrategyFactory --> StorageType : depends on
+
+ItemService --> ItemRepository : depends on (concrete)
+
+note right of IStorageStrategy
+    Storage Strategy Interface:
+    - Clean CRUD operations
+    - Transaction support
+    - Storage-agnostic
+end note
+
+note right of ItemRepository
+    Single Repository Class:
+    - Works with any storage
+    - Strategy pattern
+    - No need for multiple repo classes
+end note
+
+@enduml

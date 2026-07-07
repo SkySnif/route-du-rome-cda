@@ -1,0 +1,99 @@
+@startuml
+'!theme plain
+'skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor white
+    BorderColor black
+    ArrowColor black
+}
+
+' Interfaces
+interface IBaseEntityData {
+    + id: string
+    + createdAt: Date
+    + updatedAt: Date
+}
+
+interface IEntity <<interface>> {
+    + getId(): string
+    + getCreatedAt(): Date
+    + getUpdatedAt(): Date
+    + toData(): T
+}
+
+interface IItemData {
+    + userId: string
+    + contentType: ContentTypeEnum
+    + title: string
+    + slug: string
+    + content: string
+    + sourceAuthor: string
+    + thumbnailUrl: string | null
+    + metadata: Record~string, unknown~
+}
+
+interface IItem <<interface>> {
+    + getUserId(): string
+    + getContentType(): ContentTypeEnum
+    + getTitle(): string
+    + getSlug(): string
+    + getContent(): string
+    + getSourceAuthor(): string
+    + getThumbnailUrl(): string | null | undefined
+    + getMetadata(): Record~string, unknown~
+}
+
+' Abstract class
+abstract class BaseEntity {
+    # id: string
+    # createdAt: Date
+    # updatedAt: Date
+    + {abstract} toData(): T
+    + getId(): string
+    + getCreatedAt(): Date
+    + getUpdatedAt(): Date
+}
+
+' Concrete class
+class Item {
+    - userId: string
+    - contentType: ContentTypeEnum
+    - title: string
+    - slug: string
+    - content: string
+    - sourceAuthor: string
+    - thumbnailUrl: string | null
+    - metadata: Record~string, unknown~
+    + Item(data: IItemData)
+    + getUserId(): string
+    + getContentType(): ContentTypeEnum
+    + getTitle(): string
+    + getSlug(): string
+    + getContent(): string
+    + getSourceAuthor(): string
+    + getThumbnailUrl(): string | null | undefined
+    + getMetadata(): Record~string, unknown~
+    + toData(): IItemData
+}
+
+' Enumeration
+enum ContentTypeEnum {
+    + VALUES_DEFINED_ELSEWHERE
+}
+
+' Relationships
+IEntity <|.. BaseEntity : implements
+IItemData ||--|| IBaseEntityData : extends
+IItem <|.. Item : implements
+BaseEntity <|-- Item : inherits from
+IItemData <.. Item : uses (constructor parameter)
+Item --> ContentTypeEnum : depends on
+
+note right of Item
+    The Item class inherits from BaseEntity
+    with the IItemData type.
+    It implements IItem and uses
+    ContentTypeEnum for the content type.
+end note
+
+@enduml

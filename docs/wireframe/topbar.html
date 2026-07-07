@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Route du Rome — Jeu</title>
+
+<style>
+
+:root{
+  --navy:#1D1E3C; --violet:#69408C; --v2:#8B5BB8;
+  --pink:#EB94C2; --yellow:#FFCC52; --accent:#406BDE;
+  --coral:#EB6366; --sky:#B0BFF0; --plum:#D9C9E5;
+  --muted:#A99BBF; --text:#F0ECF8; --panel:rgba(18,14,36,0.96);
+  --gold:#FFDE8C;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;}
+
+/* ══ TOPBAR ══ */
+#topbar{
+  position:fixed;top:0;left:0;right:0;height:72px;z-index:1000;
+  background:linear-gradient(90deg,#1D1E3C 0%,#2d1e45 100%);
+  border-bottom:2px solid var(--violet);
+  display:flex;align-items:center;justify-content:space-between;padding:0 22px;
+  box-shadow:0 2px 20px rgba(0,0,0,0.6);
+}
+.tb-left{display:flex;align-items:center;gap:10px;}
+.tb-back{background:rgba(105,64,140,0.2);border:1px solid rgba(105,64,140,0.45);color:var(--plum);font-size:14px;font-weight:800;padding:10px 20px;border-radius:8px;cursor:pointer;text-decoration:none;transition:all .2s;}
+.tb-back:hover{background:rgba(105,64,140,0.45);color:#fff;}
+.tb-badge{background:var(--violet);color:#fff;font-size:9px;font-weight:900;letter-spacing:1.5px;padding:3px 10px;border-radius:4px;text-transform:uppercase;}
+.tb-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:#fff;}
+.tb-title span{color:var(--yellow);}
+
+
+/* Switcher personnage */
+.tb-switcher{display:flex;align-items:center;gap:8px;}
+.sw-label{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:1px;text-transform:uppercase;}
+.hero-sw{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(105,64,140,0.12);border:1.5px solid rgba(105,64,140,0.25);
+  border-radius:30px;padding:3px 12px 3px 3px;cursor:pointer;transition:all .25s;
+  position:relative;
+}
+.hero-sw:hover{border-color:var(--violet);background:rgba(105,64,140,0.25);}
+.hero-sw.active{border-color:var(--yellow);background:rgba(255,204,82,0.1);}
+.hero-sw.active::after{
+  content:'✓';position:absolute;top:-5px;right:-5px;
+  width:16px;height:16px;background:var(--yellow);color:#1D1E3C;
+  border-radius:50%;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;
+}
+.hero-sw img{width:44px;height:44px;object-fit:cover;border-radius:50%;border:2px solid rgba(255,255,255,0.25);}
+.hero-sw-name{font-size:15px;font-weight:800;color:#fff;}
+
+
+.tb-right{display:flex;align-items:center;gap:12px;}
+.tb-xp-wrap{display:flex;align-items:center;gap:6px;}
+.tb-xp-bar{width:120px;height:10px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;}
+.tb-xp-fill{height:100%;background:linear-gradient(90deg,var(--violet),var(--pink));width:0%;border-radius:4px;transition:width .8s;}
+.tb-xp-lbl{font-size:13px;color:var(--muted);}
+.tb-jobs{font-size:13px;color:var(--muted);white-space:nowrap;}
+.tb-jobs b{color:var(--yellow);}
+
+/* ════════════════════════════════════
+   BOUTON TOPBAR CARNET
+════════════════════════════════════ */
+.tb-carnet-btn{
+  background:linear-gradient(135deg,#5c3878,#8B5BB8);
+  border:2px solid var(--violet);color:#fff;
+  font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;
+  padding:8px 16px;border-radius:10px;cursor:pointer;
+  box-shadow:0 2px 12px rgba(105,64,140,0.4);
+  transition:all .2s;white-space:nowrap;
+}
+.tb-carnet-btn:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(105,64,140,0.6);}
+.tb-carnet-btn.pulse{animation:carnetPulse .6s ease 3;}
+@keyframes carnetPulse{0%,100%{box-shadow:0 2px 12px rgba(105,64,140,0.4);}50%{box-shadow:0 0 0 6px rgba(139,91,184,0.35),0 2px 20px rgba(105,64,140,0.7);}}
+
+
+/* ════════════════════════════════════
+   NIVEAU XP dans la topbar
+════════════════════════════════════ */
+.tb-level-badge{
+  background:linear-gradient(135deg,var(--yellow),#FFA020);
+  color:#2a1500;font-size:11px;font-weight:900;
+  padding:5px 12px;border-radius:20px;white-space:nowrap;
+  box-shadow:0 2px 10px rgba(255,176,32,0.4);
+  letter-spacing:.5px;
+}
+.tb-music-btn{
+  background:rgba(105,64,140,0.2);border:1.5px solid rgba(105,64,140,0.4);
+  color:#fff;font-size:18px;width:42px;height:42px;border-radius:50%;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.tb-music-btn:hover{background:rgba(105,64,140,0.45);transform:scale(1.1);}
+.tb-music-btn.muted{opacity:.45;}
+
+
+
+</style>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="tb-left">
+    <a class="tb-back" href="index.html">← Accueil</a>
+    <div class="tb-badge">FT · 35</div>
+    <div class="tb-title">LA ROUTE <span>DU ROME</span></div>
+  </div>
+
+  <!-- Switcher personnage -->
+  <div class="tb-switcher">
+    <span class="sw-label">Perso :</span>
+    <div class="hero-sw active" id="sw-elio">
+      <img id="sw-img-elio" src="img/ElioPP.png" alt="Élio">
+      <span class="hero-sw-name">Élio</span>
+    </div>
+    <div class="hero-sw" id="sw-elia">
+      <img id="sw-img-elia" src="img/EliaPP.png" alt="Élia">
+      <span class="hero-sw-name">Élia</span>
+    </div>
+  </div>
+
+  <div class="tb-right">
+    <div class="tb-xp-wrap">
+      <span class="tb-xp-lbl">XP</span>
+      <div class="tb-xp-bar"><div class="tb-xp-fill" id="xpf"></div></div>
+      <span class="tb-xp-lbl"><span id="xpv">0</span>/<span id="xp-next-lbl">150</span></span>
+    </div>
+    <div class="tb-level-badge" id="level-badge">Niv. 1 · Débutant</div>
+    <div class="tb-jobs">Métiers : <b id="jv">0</b>/10</div>
+    <button class="tb-carnet-btn" id="carnet-btn">📓 <span id="carnet-count">0</span></button>
+    <button class="tb-music-btn" id="music-btn"" title="Musique">🔊</button>
+  </div>
+</div>
+
+
+</body>

@@ -1,0 +1,140 @@
+@startuml
+skinparam class {
+    BackgroundColor white
+    BorderColor black
+    ArrowColor black
+}
+
+' ==================== ENUMS ====================
+enum DatabaseType {
+    + POSTGRESQL
+    + MYSQL
+}
+
+' ==================== STRATEGY ====================
+interface IRepositoryStrategy <<interface>> {
+    + getType(): DatabaseType
+    + createItemRepository(db: IDatabaseConnection): IItemRepository
+    + createUserRepository(db: IDatabaseConnection): IUserRepository
+}
+
+class PgRepositoryStrategy {
+    + getType(): DatabaseType
+    + createItemRepository(db: IDatabaseConnection): IItemRepository
+    + createUserRepository(db: IDatabaseConnection): IUserRepository
+}
+
+class MySqlRepositoryStrategy {
+    + getType(): DatabaseType
+    + createItemRepository(db: IDatabaseConnection): IItemRepository
+    + createUserRepository(db: IDatabaseConnection): IUserRepository
+}
+
+' ==================== FACTORY WITH STRATEGY ====================
+class RepositoryFactory {
+    - strategies: Map~DatabaseType, IRepositoryStrategy~
+    - db: IDatabaseConnection
+    + RepositoryFactory(db: IDatabaseConnection)
+    + registerStrategy(strategy: IRepositoryStrategy): void
+    + createItemRepository(type: DatabaseType): IItemRepository
+    + createUserRepository(type: DatabaseType): IUserRepository
+    + createDefaultItemRepository(): IItemRepository
+}
+
+' ==================== REPOSITORIES ====================
+interface IItemRepository <<interface>> {
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class PgItemRepository {
+    - db: IDatabaseConnection
+    + PgItemRepository(db: IDatabaseConnection)
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class MySqlItemRepository {
+    - db: IDatabaseConnection
+    + MySqlItemRepository(db: IDatabaseConnection)
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+' ==================== SERVICE ====================
+class ItemService {
+    - itemRepository: IItemRepository
+    - slugGenerator: ISlugGenerator
+    - contentTypeValidator: IContentTypeValidator
+    + ItemService(itemRepository: IItemRepository, slugGenerator: ISlugGenerator, contentTypeValidator: IContentTypeValidator)
+    + create(userId: string, dto: CreateItemDto): Promise~IItem~
+    + update(userId: string, itemId: string, dto: UpdateItemDto): Promise~IItem~
+    + findById(userId: string, itemId: string): Promise~IItem~
+    + delete(userId: string, itemId: string): Promise~void~
+    + listByUser(userId: string, options: ListOptions): Promise~PaginatedResult~IItem~~
+}
+
+' ==================== DEPENDENCY INJECTION ====================
+class Application {
+    - config: DatabaseConfig
+    - factory: RepositoryFactory
+    - itemService: ItemService
+    + Application()
+    + initialize(): Promise~void~
+    + getItemService(): ItemService
+    - configureStrategies(): void
+}
+
+' ==================== RELATIONSHIPS ====================
+' Strategy relationships
+IRepositoryStrategy <|.. PgRepositoryStrategy : implements
+IRepositoryStrategy <|.. MySqlRepositoryStrategy : implements
+
+' Repository relationships
+IItemRepository <|.. PgItemRepository : implements
+IItemRepository <|.. MySqlItemRepository : implements
+
+' Factory relationships
+RepositoryFactory --> IRepositoryStrategy : uses (strategy pattern)
+RepositoryFactory --> IItemRepository : creates
+RepositoryFactory --> DatabaseType : depends on
+
+' Strategy creates repositories
+PgRepositoryStrategy --> PgItemRepository : creates
+MySqlRepositoryStrategy --> MySqlItemRepository : creates
+
+' Service relationships
+ItemService --> IItemRepository : depends on (abstraction)
+
+' Application
+Application --> RepositoryFactory : uses
+Application --> ItemService : creates
+Application --> DatabaseConfig : uses
+
+note right of RepositoryFactory
+    Factory using Strategy Pattern:
+    - Different strategies for each DB
+    - Easily extensible
+    - Clean separation of concerns
+end note
+
+note right of IRepositoryStrategy
+    Strategy Interface:
+    - Each DB has its own strategy
+    - Encapsulates creation logic
+    - Can be registered dynamically
+end note
+
+@enduml

@@ -1,0 +1,167 @@
+@startuml "Architecture Ludique - La Route du Rome"
+' Version minimaliste pour une application sans authentification
+' Stockage local uniquement (localStorage)
+
+skinparam componentStyle rectangle
+skinparam classBackgroundColor LightBlue
+skinparam classBorderColor DarkSlateGray
+
+' =============================================
+' CŒUR DE L'APPLICATION
+' =============================================
+
+package "Données Métier" {
+    
+    class Explorator {
+        - id: string
+        - name: string
+        - xp: int
+        - completedIds: List<string>
+        + addXP(amount: int): void
+        + completeJob(id: string): void
+        + isJobCompleted(id: string): boolean
+        + getLevel(): int
+        + getProgress(): float
+    }
+    note right of Explorator
+        Gère le joueur et sa progression
+        Sauvegarde automatique dans localStorage
+    end note
+    
+    class Professional {
+        - id: string
+        - name: string
+        - role: string
+        - photo: string
+        - location: string
+        - sector: string
+        - color: string
+        + getJobs(): List<Job>
+    }
+    
+    class Job {
+        - id: string
+        - name: string
+        - icon: string
+        - color: string
+        - xpReward: int
+        - npc: Professional
+        + getQuestTitle(): string
+        + getQuestDesc(): string
+        + getDialogue(): List<DialogueLine>
+        + getChoices(): List<Choice>
+        + getVideo(): string
+        + getVideoTitle(): string
+    }
+    
+    class DialogueLine {
+        - speaker: string
+        - text: string
+        - portrait: string
+        + isLast(): boolean
+    }
+    
+    class Choice {
+        - label: string
+        - reply: string
+    }
+    
+    class Badge {
+        - jobId: string
+        - name: string
+        - icon: string
+        - color: string
+        - isUnlocked: boolean
+    }
+}
+
+' =============================================
+' GESTION D'ÉTAT
+' =============================================
+
+package "État & Sauvegarde" {
+    
+    class GameState {
+        - {static} STATE_KEY: string = "rdr_game"
+        - hero: string
+        - xp: int
+        - completed: List<string>
+        - currentJob: string
+        + {static} load(): GameState
+        + {static} save(state: GameState): void
+        + toJSON(): object
+        + fromJSON(data: object): void
+    }
+    note bottom of GameState
+        Sauvegarde automatique dans localStorage
+        Pas de base de données, pas d'API
+    end note
+    
+    class GameStore {
+        - state: GameState
+        + {static} getInstance(): GameStore
+        + getState(): GameState
+        + updateHero(hero: string): void
+        + addXP(amount: int): void
+        + completeJob(id: string): void
+        + setCurrentJob(id: string): void
+        + reset(): void
+    }
+}
+
+' =============================================
+' COMPOSANTS UI (Logique Métier)
+' =============================================
+
+package "Logique UI" {
+    
+    class QuestManager {
+        - jobs: List<Job>
+        - currentJob: Job
+        - currentStep: int
+        + getNextQuest(): Job
+        + startJob(job: Job): void
+        + getDialogue(): DialogueLine
+        + nextDialogue(): DialogueLine
+        + pickChoice(choice: Choice): string
+        + validateQuest(): void
+        + isQuestComplete(): boolean
+    }
+    note bottom of QuestManager
+        Gère le flux d'une quête :
+        Dialogue → Choix → Vidéo → Récompense
+    end note
+    
+    class MediaPlayer {
+        + playVideo(src: string): void
+        + stopVideo(): void
+        + playSound(type: string): void
+        + toggleMusic(): void
+    }
+    
+    class MapRenderer {
+        - markers: List<Marker>
+        - playerPosition: Position
+        + init(): void
+        + updatePlayerPosition(lat: number, lng: number): void
+        + getDistanceTo(target: Position): number
+        + drawPaths(): void
+    }
+}
+
+' =============================================
+' RELATIONS
+' =============================================
+
+Explorator "1" -- "0..*" Badge : débloque
+Job "1" -- "1" Professional : presente
+Job "1" -- "0..*" DialogueLine : contient
+Job "1" -- "0..*" Choice : propose
+GameState "1" -- "1" Explorator : sauvegarde
+GameStore "1" -- "1" GameState : gère
+QuestManager "1" -- "0..*" Job : utilise
+QuestManager "1" -- "1" Explorator : met à jour
+QuestManager "1" -- "1" MediaPlayer : utilise
+MapRenderer "1" -- "0..*" Job : affiche
+
+@enduml

@@ -1,0 +1,17 @@
+@startuml Activity_Acceuils
+skinparam ConditionEndStyle hline
+
+start
+
+:Choix de l'explorateur;
+
+repeat :Introduction en vidéo + dialogue;
+  :Affichage de la fiche récapitulative;
+repeat while (L'utilisateur clique sur "Démarrer l'aventure" ?) is (non) not (oui)
+
+:Affiche la presentation de bienvenue;
+:Démarrage du __Jeu__;
+
+stop
+
+@enduml

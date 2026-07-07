@@ -1,0 +1,238 @@
+@startuml RouteDuRome_Class
+top to bottom direction
+set separator ::
+
+interface IBaseRepository<TEntity, TData>  <<interface>> {
+    findById(id: string) : TEntity | null
+    findAll() : TEntity[] | null
+    create(data: TData) : TEntity
+    update(id: string, data: Partial<TData>) : TEntity | null
+    delete(id: string) : boolean  
+}
+
+
+package ExploratorPackage {
+
+
+class ExploratorRepository<Explorator, IExploratorData>  {
+    +findByName(id: string  | null) : TEntity
+    
+}
+
+
+    class Explorator {
+        -id : int
+        -name : string
+        -role : RoleData
+        -dialogues : DialogueData[]
+        -tags : ExplorateurTag[]
+        +getId() : int
+        +getName() : string
+        +getRole() : RoleData
+        +getDialogues()? : DialogueData[]
+        +getTags()? : ExplorateurTag[]
+    }
+
+    interface IExploratorData <<interface>> {
+        -id : int
+        -name : string
+        -role : RoleData
+        -dialogues : ExploratorTagData[]
+        -tags : DialogueData[]   
+    }
+
+    interface IExplorator <<interface>> {
+        +getId() : int
+        +getName() : string
+        +getRole() : RoleData
+        +getDialogues()? : DialogueData[]
+        +getTags()? : ExploratorTagData[]    
+    }
+
+
+    class ExploratorTag {
+        -id : int
+        -name : string
+        +getId() : int
+        +getName() : string
+    }
+
+    interface IExploratorTagData <<interface>> {
+        -id : int
+        -name : string
+    }
+
+    interface  IExploratorTag <<interface>> {
+        +getId() : int
+        +getName() : string
+    }
+
+
+class ExploratorRepository {
+    findById(id: string) : int
+    create(data: T) : string
+    update(id: string, data: Partial<T>) : T
+    delete(id: string) : T[]
+}
+
+class ExploratorService {
+    }
+
+}
+
+package ProfessionalPackage {
+ class Professional {
+    -id : int
+    -name : string
+    -role : RoleData
+    -dialogues : DialogueData[]
+    -tags : ExplorateurTag[]
+    +getId() : int
+    +getName() : string
+    +getRole() : RoleData
+    +getDialogues()? : DialogueData[]
+ 
+}
+
+
+
+
+
+
+
+
+interface IProfessionalData <<interface>> {
+    -id : int
+    -name : string
+    -color : RoleData
+    -role : RoleData
+    -dialogues : DialogueData[]
+    
+}
+
+
+
+
+
+
+
+
+interface IProfessional <<interface>> {
+    +getId() : int
+    +getName() : string
+    +getRole() : RoleData
+    +getDialogues()? : DialogueData[]
+    
+    
+    
+}
+
+    class Job
+    {
+
+    }
+
+    class JobCategorie
+    {
+
+    }
+}
+
+package DialoguePackage {
+    class Dialogue
+    {
+
+    }
+
+    class ExploratorDialogue
+    {
+
+    }
+
+    class ProfessionalDialogue
+    {
+
+    }
+}
+
+package QuestPackage {
+
+    class Quest {
+        id : int
+        Professional : ProfessionalData
+        Quizz : QuizzData
+        +getId() : int
+        +getProfessional() : ProfessionalData
+        +getQuizz() : QuizzData
+    }
+
+    interface IQuestData <<interface>> {
+        id : int
+        Professional : ProfessionalData
+        Quizz : QuizzData
+    }
+
+    interface IQuest <<interface>> {
+        +getId() : int
+        +getProfessional() : ProfessionalData
+        +getQuizz() : QuizzData
+    }
+}
+
+package QuizzPackage {
+    class Quiz
+    {
+
+    }
+
+    class QuizQA
+    {
+
+    }
+
+    class QuizMCQ
+    {
+
+    }
+}
+
+
+' Explorator
+IExplorator <|.up. Explorator : implements
+IExploratorData <.up. Explorator : uses
+
+IExploratorTag <|.up. ExploratorTag : implements
+IExploratorTagData <.up. ExploratorTag : uses
+
+IBaseRepository ||--|| IExploratorRepository : extends
+ExploratorRepository <|.. IExploratorRepository : implements
+
+ExploratorService <--  ExploratorRepository
+ExploratorService <--  Explorator
+
+ExploratorTag -right-o Explorator : ""
+
+'Explorator repository
+
+' Professional
+IProfessional <|.up. Professional : implements
+IProfessionalData <.up. Professional : uses
+
+' Quest
+IQuest <|.up. Quest : implements
+IQuestData <.up. Quest : uses
+
+JobCategorie -left-o Job : ""
+Job -left-o Professional : ""
+ExploratorDialogue --o Dialogue : ""
+ExploratorDialogue --o Explorator : ""
+ProfessionalDialogue --o Dialogue : ""
+ProfessionalDialogue --o Professional : ""
+'Dialogue --o Quest : ""
+Quest --o Explorator : ""
+Quest --o Professional : ""
+Quest --o Quiz : ""
+Quiz -- QuizQA : ""
+Quiz -- QuizMCQ : ""
+
+@enduml

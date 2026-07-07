@@ -1,0 +1,293 @@
+@startuml
+skinparam class {
+    BackgroundColor white
+    BorderColor black
+    ArrowColor black
+}
+
+' ==================== ENTITIES ====================
+interface IBaseEntityData {
+    + id: string
+    + createdAt: Date
+    + updatedAt: Date
+}
+
+interface IEntity <<interface>> {
+    + getId(): string
+    + getCreatedAt(): Date
+    + getUpdatedAt(): Date
+    + toData(): T
+}
+
+interface IItemData {
+    + userId: string
+    + contentType: ContentTypeEnum
+    + title: string
+    + slug: string
+    + content: string
+    + sourceAuthor: string
+    + thumbnailUrl: string | null
+    + metadata: Record~string, unknown~
+}
+
+interface IItem <<interface>> {
+    + getUserId(): string
+    + getContentType(): ContentTypeEnum
+    + getTitle(): string
+    + getSlug(): string
+    + getContent(): string
+    + getSourceAuthor(): string
+    + getThumbnailUrl(): string | null | undefined
+    + getMetadata(): Record~string, unknown~
+}
+
+abstract class BaseEntity {
+    # id: string
+    # createdAt: Date
+    # updatedAt: Date
+    + {abstract} toData(): T
+    + getId(): string
+    + getCreatedAt(): Date
+    + getUpdatedAt(): Date
+}
+
+class Item {
+    - userId: string
+    - contentType: ContentTypeEnum
+    - title: string
+    - slug: string
+    - content: string
+    - sourceAuthor: string
+    - thumbnailUrl: string | null
+    - metadata: Record~string, unknown~
+    + Item(data: IItemData)
+    + getUserId(): string
+    + getContentType(): ContentTypeEnum
+    + getTitle(): string
+    + getSlug(): string
+    + getContent(): string
+    + getSourceAuthor(): string
+    + getThumbnailUrl(): string | null | undefined
+    + getMetadata(): Record~string, unknown~
+    + toData(): IItemData
+}
+
+enum ContentTypeEnum {
+    + VALUES_DEFINED_ELSEWHERE
+}
+
+' ==================== DTOs ====================
+class CreateItemDto {
+    - contentType: ContentTypeEnum
+    - title: string
+    - slug: string
+    - content: string
+    - sourceAuthor: string
+    - thumbnailUrl: string | null
+    - metadata: Record~string, unknown~
+    + CreateItemDto(data: any)
+    + validate(): void
+    + toData(): IItemData
+}
+
+class UpdateItemDto {
+    - contentType: ContentTypeEnum
+    - title: string
+    - slug: string
+    - content: string
+    - sourceAuthor: string
+    - thumbnailUrl: string | null
+    - metadata: Record~string, unknown~
+    + UpdateItemDto(data: any)
+    + validate(): void
+    + toData(): Partial~IItemData~
+}
+
+class ResponseItemDto {
+    - id: string
+    - userId: string
+    - contentType: ContentTypeEnum
+    - title: string
+    - slug: string
+    - content: string
+    - sourceAuthor: string
+    - thumbnailUrl: string | null
+    - metadata: Record~string, unknown~
+    - tags: string[]
+    - createdAt: Date
+    - updatedAt: Date
+    + {static} fromItem(item: IItem, tags: string[]): ResponseItemDto
+    + toJSON(): object
+}
+
+' ==================== CONTROLLER ====================
+interface IItemController <<interface>> {
+    + list(req: Request, res: Response, next: NextFunction): Promise~void~
+    + create(req: Request, res: Response, next: NextFunction): Promise~void~
+    + findById(req: Request, res: Response, next: NextFunction): Promise~void~
+    + update(req: Request, res: Response, next: NextFunction): Promise~void~
+    + delete(req: Request, res: Response, next: NextFunction): Promise~void~
+}
+
+class ItemController {
+    - itemService: IItemService
+    - itemTagRepository: IItemTagRepository
+    + ItemController(itemService: IItemService, itemTagRepository: IItemTagRepository)
+    - getUserId(req: Request): string
+    - getRequiredParam(req: Request, name: string): string
+    - enrich(item: IItem): Promise~ResponseItemDto~
+    + list(req: Request, res: Response, next: NextFunction): Promise~void~
+    + create(req: Request, res: Response, next: NextFunction): Promise~void~
+    + findById(req: Request, res: Response, next: NextFunction): Promise~void~
+    + update(req: Request, res: Response, next: NextFunction): Promise~void~
+    + delete(req: Request, res: Response, next: NextFunction): Promise~void~
+}
+
+' ==================== SERVICE ====================
+interface IItemService <<interface>> {
+    + create(userId: string, dto: CreateItemDto): Promise~IItem~
+    + update(userId: string, itemId: string, dto: UpdateItemDto): Promise~IItem~
+    + findById(userId: string, itemId: string): Promise~IItem~
+    + delete(userId: string, itemId: string): Promise~void~
+    + listByUser(userId: string, options: ListOptions): Promise~PaginatedResult~IItem~~
+}
+
+class ItemService {
+    - itemRepository: IItemRepository
+    - slugGenerator: ISlugGenerator
+    - contentTypeValidator: IContentTypeValidator
+    + ItemService(itemRepository: IItemRepository, slugGenerator: ISlugGenerator, contentTypeValidator: IContentTypeValidator)
+    - generateSlug(title: string, userId: string): Promise~string~
+    - validateContentType(contentType: ContentTypeEnum): void
+    + create(userId: string, dto: CreateItemDto): Promise~IItem~
+    + update(userId: string, itemId: string, dto: UpdateItemDto): Promise~IItem~
+    + findById(userId: string, itemId: string): Promise~IItem~
+    + delete(userId: string, itemId: string): Promise~void~
+    + listByUser(userId: string, options: ListOptions): Promise~PaginatedResult~IItem~~
+}
+
+' ==================== REPOSITORIES ====================
+interface IItemRepository <<interface>> {
+    + save(item: IItem): Promise~IItem~
+    + findById(userId: string, itemId: string): Promise~IItem | null~
+    + findBySlug(userId: string, slug: string): Promise~IItem | null~
+    + delete(userId: string, itemId: string): Promise~void~
+    + listByUser(userId: string, options: ListOptions): Promise~PaginatedResult~IItem~~
+    + exists(userId: string, itemId: string): Promise~boolean~
+}
+
+interface IItemTagRepository <<interface>> {
+    + findTagsForItem(itemId: string): Promise~string[]~
+    + addTagToItem(itemId: string, tag: string): Promise~void~
+    + removeTagFromItem(itemId: string, tag: string): Promise~void~
+    + replaceTagsForItem(itemId: string, tags: string[]): Promise~void~
+    + deleteAllTagsForItem(itemId: string): Promise~void~
+}
+
+interface IItemRow {
+    + id_item: string
+    + user_id: string
+    + content_type: ContentTypeEnum
+    + title: string
+    + slug: string
+    + content: string
+    + source_author: string
+    + thumbnail_url: string | null
+    + metadata: Record~string, unknown~
+    + created_at: Date
+    + updated_at: Date | null
+}
+
+class PgItemRepository {
+    - db: IDatabaseConnection
+    + PgItemRepository(db: IDatabaseConnection)
+    - rowToItem(row: IItemRow): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + findByTitle(userId: string, title: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+' ==================== UTILITIES ====================
+class ApiResponseFactory {
+    + {static} success(message: string, data: any, requestId: string): object
+    + {static} paginated(message: string, data: any[], page: number, limit: number, total: number, requestId: string): object
+    + {static} error(message: string, code: number, requestId: string): object
+}
+
+class RequestIdGenerator {
+    + {static} getFromRequest(req: Request): string
+    + {static} generate(): string
+}
+
+class UserErrorFactory {
+    + {static} invalidCredentials(): Error
+    + {static} notFound(): Error
+    + {static} unauthorized(): Error
+    + {static} conflict(): Error
+}
+
+' ==================== RELATIONSHIPS ====================
+' Entity hierarchy
+IEntity <|.. BaseEntity : implements
+IItemData ||--|| IBaseEntityData : extends
+IItem <|.. Item : implements
+BaseEntity <|-- Item : inherits from
+IItemData <.. Item : uses (constructor)
+Item --> ContentTypeEnum : depends on
+
+' Controller relationships
+IItemController <|.. ItemController : implements
+ItemController --> IItemService : depends on
+ItemController --> IItemTagRepository : depends on
+ItemController --> CreateItemDto : creates
+ItemController --> UpdateItemDto : creates
+ItemController --> ResponseItemDto : returns
+ItemController --> ApiResponseFactory : uses
+ItemController --> RequestIdGenerator : uses
+ItemController --> UserErrorFactory : uses
+
+' Service relationships
+IItemService <|.. ItemService : implements
+ItemService --> IItemRepository : depends on
+ItemService --> ISlugGenerator : depends on
+ItemService --> IContentTypeValidator : depends on
+ItemService --> CreateItemDto : uses
+ItemService --> UpdateItemDto : uses
+
+' Repository relationships
+IItemRepository <|.. PgItemRepository : implements
+PgItemRepository --> IItemRow : uses (mapping)
+PgItemRepository --> Item : creates (via rowToItem)
+PgItemRepository --> IItemData : uses (create/update)
+PgItemRepository --> IDatabaseConnection : depends on
+
+' DTO relationships
+CreateItemDto --> IItemData : transforms to
+UpdateItemDto --> IItemData : transforms to (partial)
+ResponseItemDto --> IItem : transforms from
+ResponseItemDto --> IItemData : uses
+
+' Utility dependencies
+ApiResponseFactory --> RequestIdGenerator : uses
+
+note right of ItemController
+    Controller handles HTTP requests
+    and delegates to Service layer
+end note
+
+note right of ItemService
+    Service contains business logic
+    and orchestrates repositories
+end note
+
+note right of PgItemRepository
+    PostgreSQL implementation of
+    IItemRepository with snake_case
+    to camelCase mapping
+end note
+
+@enduml

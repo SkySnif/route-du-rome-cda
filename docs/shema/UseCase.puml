@@ -1,0 +1,56 @@
+@startuml RouteDuRome_UseCase
+left to right direction
+
+actor Utilisateur as Utilisateur
+
+package RouteDuRome {
+    package explorateur {    
+        usecase "Choix personnage" as Choix_personnage
+    }
+
+    package professionel {
+        usecase "Détail profession" as Détail_profession
+    }
+
+    package quete {
+        usecase "Récompense explorateur : xp et niveau" as Récompense_explorateur
+        usecase "Historique visite quete : carnet de board" as Historique_visite_quete
+        usecase "Question profession" as Question_profession
+        usecase "quete prochaine etape" as quete_prochaine_etape
+        usecase "resumer fin jeu" as resumer_fin_jeu
+    }
+
+    package exploration {
+        usecase "Explorer la carte" as Explorer_la_carte
+        usecase "Visiter un professionnel" as Visiter_un_professionnel
+    }
+
+    package accessibilité {
+        usecase "jouable hors ligne" as jouable_hors_ligne
+        usecase "jouable sur Multi support" as jouable_sur_Multi_support
+    }
+
+}
+
+
+Utilisateur -- Choix_personnage
+Utilisateur -- Explorer_la_carte
+'Explorer_la_carte .. Visiter_un_professionnel : extend
+Utilisateur -- Visiter_un_professionnel
+Utilisateur -- Détail_profession
+'Visiter_un_professionnel -- Détail_profession : include
+'Détail_profession .. Question_profession : extend
+Utilisateur -- Question_profession
+Utilisateur -- Historique_visite_quete
+Utilisateur -- quete_prochaine_etape
+'Question_profession -- Récompense_explorateur : include
+'Question_profession -- Historique_visite_quete : include 
+'Question_profession -- quete_prochaine_etape : include 
+Utilisateur -- Récompense_explorateur
+Utilisateur -- resumer_fin_jeu
+Utilisateur -- jouable_hors_ligne
+Utilisateur -- jouable_sur_Multi_support
+
+'exploration-->quete : include
+
+@enduml

@@ -1,0 +1,247 @@
+@startuml
+skinparam class {
+    BackgroundColor white
+    BorderColor black
+    ArrowColor black
+}
+
+' ==================== STORAGE ADAPTERS ====================
+interface IStorageAdapter <<interface>> {
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+}
+
+enum StorageType {
+    + POSTGRESQL
+    + MYSQL
+    + JSON_FILE
+    + XML_FILE
+}
+
+class StorageOperation {
+    - type: OperationType
+    - collection: string
+    - filter: Record~string, unknown~ | null
+    - data: Record~string, unknown~ | null
+    + StorageOperation(type: OperationType, collection: string)
+    + withFilter(filter: Record~string, unknown~): StorageOperation
+    + withData(data: Record~string, unknown~): StorageOperation
+}
+
+enum OperationType {
+    + SELECT
+    + INSERT
+    + UPDATE
+    + DELETE
+    + EXISTS
+}
+
+' ==================== SQL ADAPTERS ====================
+abstract class SqlAdapter {
+    # config: DatabaseConfig
+    + SqlAdapter(config: DatabaseConfig)
+    + {abstract} connect(): Promise~void~
+    + {abstract} disconnect(): Promise~void~
+    + {abstract} query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + {abstract} transaction~T~(callback: () => Promise~T~): Promise~T~
+    # buildSql(operation: StorageOperation): string
+    # getConnection(): any
+}
+
+class PgAdapter {
+    - pool: Pool
+    + PgAdapter(config: DatabaseConfig)
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+    - buildWhereClause(filter: Record~string, unknown~): string
+}
+
+class MySqlAdapter {
+    - pool: Pool
+    + MySqlAdapter(config: DatabaseConfig)
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+    - buildWhereClause(filter: Record~string, unknown~): string
+}
+
+' ==================== FILE ADAPTERS ====================
+abstract class FileAdapter {
+    # basePath: string
+    # encoding: string
+    + FileAdapter(basePath: string)
+    + {abstract} connect(): Promise~void~
+    + {abstract} disconnect(): Promise~void~
+    + {abstract} query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + {abstract} transaction~T~(callback: () => Promise~T~): Promise~T~
+    # getFilePath(collection: string): string
+    # readFile(collection: string): Promise~string~
+    # writeFile(collection: string, data: string): Promise~void~
+}
+
+class JsonFileAdapter {
+    - cache: Map~string, any[]~
+    + JsonFileAdapter(basePath: string)
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+    - filterData(data: any[], filter: Record~string, unknown~): any[]
+    - updateData(data: any[], operation: StorageOperation): any[]
+}
+
+class XmlFileAdapter {
+    - cache: Map~string, any[]~
+    + XmlFileAdapter(basePath: string)
+    + connect(): Promise~void~
+    + disconnect(): Promise~void~
+    + query~T~(operation: StorageOperation, params: unknown[]): Promise~T~
+    + transaction~T~(callback: () => Promise~T~): Promise~T~
+    - parseXml(xml: string): any[]
+    - serializeXml(data: any[]): string
+}
+
+' ==================== STORAGE FACTORY ====================
+class StorageFactory {
+    + {static} create(type: StorageType, config: any): IStorageAdapter
+    + {static} createFromEnv(): IStorageAdapter
+}
+
+' ==================== REPOSITORY WITH ADAPTER ====================
+interface IItemRepository <<interface>> {
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class PgItemRepository {
+    - storage: IStorageAdapter
+    + PgItemRepository(storage: IStorageAdapter)
+    - rowToItem(row: any): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class JsonItemRepository {
+    - storage: IStorageAdapter
+    + JsonItemRepository(storage: IStorageAdapter)
+    - rowToItem(row: any): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+class XmlItemRepository {
+    - storage: IStorageAdapter
+    + XmlItemRepository(storage: IStorageAdapter)
+    - rowToItem(row: any): Item
+    + findById(id: string): Promise~Item | null~
+    + findBySlug(userId: string, slug: string): Promise~Item | null~
+    + listByUser(userId: string, options?: IItemListOptions): Promise~IItemListResult~
+    + create(data: IItemData): Promise~Item~
+    + update(id: string, data: Partial~IItemData~): Promise~Item | null~
+    + delete(id: string): Promise~boolean~
+}
+
+' ==================== DEPENDENCY INJECTION ====================
+class RepositoryFactory {
+    - storage: IStorageAdapter
+    + RepositoryFactory(storage: IStorageAdapter)
+    + createItemRepository(): IItemRepository
+    + createUserRepository(): IUserRepository
+}
+
+class ItemService {
+    - itemRepository: IItemRepository
+    - slugGenerator: ISlugGenerator
+    - contentTypeValidator: IContentTypeValidator
+    + ItemService(itemRepository: IItemRepository, slugGenerator: ISlugGenerator, contentTypeValidator: IContentTypeValidator)
+    + create(userId: string, dto: CreateItemDto): Promise~IItem~
+    + update(userId: string, itemId: string, dto: UpdateItemDto): Promise~IItem~
+    + findById(userId: string, itemId: string): Promise~IItem~
+    + delete(userId: string, itemId: string): Promise~void~
+    + listByUser(userId: string, options: ListOptions): Promise~PaginatedResult~IItem~~
+}
+
+class Application {
+    - config: AppConfig
+    - storage: IStorageAdapter
+    - repositoryFactory: RepositoryFactory
+    - itemService: ItemService
+    + Application(config: AppConfig)
+    + initialize(): Promise~void~
+    + getItemService(): ItemService
+    - setupStorage(): void
+}
+
+' ==================== RELATIONSHIPS ====================
+' Storage adapter hierarchy
+IStorageAdapter <|.. SqlAdapter : implements
+IStorageAdapter <|.. FileAdapter : implements
+SqlAdapter <|-- PgAdapter : extends
+SqlAdapter <|-- MySqlAdapter : extends
+FileAdapter <|-- JsonFileAdapter : extends
+FileAdapter <|-- XmlFileAdapter : extends
+
+' Repository relationships
+IItemRepository <|.. PgItemRepository : implements
+IItemRepository <|.. JsonItemRepository : implements
+IItemRepository <|.. XmlItemRepository : implements
+
+' Repository dependencies
+PgItemRepository --> IStorageAdapter : depends on (SQL)
+JsonItemRepository --> IStorageAdapter : depends on (JSON)
+XmlItemRepository --> IStorageAdapter : depends on (XML)
+
+' Factory relationships
+StorageFactory --> IStorageAdapter : creates
+StorageFactory --> StorageType : depends on
+
+RepositoryFactory --> IStorageAdapter : uses
+RepositoryFactory --> IItemRepository : creates
+
+' Application relationships
+Application --> StorageFactory : uses
+Application --> RepositoryFactory : uses
+Application --> ItemService : creates
+
+' Service relationships
+ItemService --> IItemRepository : depends on (abstraction)
+
+note right of IStorageAdapter
+    Storage Adapter Interface:
+    - Unified API for all storage types
+    - Abstracts database/file operations
+    - Enables easy switching
+end note
+
+note right of StorageFactory
+    Factory for Storage Adapters:
+    - Creates appropriate adapter
+    - Based on configuration
+    - Single point of change
+end note
+
+note right of JsonFileAdapter
+    JSON File Adapter:
+    - Reads/writes JSON files
+    - In-memory caching
+    - CRUD operations on JSON data
+end note
+
+@enduml
