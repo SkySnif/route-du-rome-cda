@@ -2,6 +2,74 @@
 top to bottom direction
 set separator ::
 
+
+' ==================== STORAGE ADAPTERS ====================
+interface IStorageAdapter <<interface>> {
+    connect() : Promise<void>
+    disconnect() : Promise<void>
+    query(operation: StorageOperation, params: unknown[]) : Promise<T>
+    transaction(callback: () => Promise<T>) : Promise<T>    
+}
+
+enum StorageType {
+    +POSTGRESQL
+    +MYSQL
+    +JSON_FILE
+    +XML_FILE
+}
+
+enum OperationType {
+    + SELECT
+    + INSERT
+    + UPDATE
+    + DELETE
+    + EXISTS
+}
+
+class StorageOperation {
+    -_type: OperationType : OperationType
+    -_collection: string : string
+    -_filter: Record<string, unknown> | null = null : Record<string, unknown> | null = null
+    -_data: Record<string, unknown> | null = null : Record<string, unknown> | null = null
+    -_limit: number | null = null : number | null = null
+    -_offset: number | null = null : number | null = null
+    -_orderBy: field: string direction: 'ASC' | 'DESC' } | null = null : field
+    -_fields: string[] | null = null : string[] | null = null
+    +constructor(type: OperationType, collection: string) : 
+    +withFilter(filter: Record<string, unknown>) : this
+    +withData(data: Record<string, unknown>) : this
+    +withOffset(offset: number) : this
+    +withOrderBy(field: string, direction: 'ASC' | 'DESC' = 'ASC') : this
+    +get type() : OperationType
+    +get...()
+    +hasFilter() : boolean
+    +has...()
+    +clone() : StorageOperation
+    +toJSON() : Record<string, unknown>
+    +toString() : string
+}
+
+abstract FileAdapter {
+    -basePath : string
+    -encoding: BufferEncoding = 'utf8' : BufferEncoding 
+    +connect() : Promise<void>
+    +disconnect() : Promise<void>
+    +query<T>(operation: StorageOperation, params: unknown[]) : Promise<T>
+    +transaction<T>(callback:) : 
+    +readFile(collection: string) : Promise<string>
+    +writeFile(collection: string, data: string) : Promise<void>
+    +ensureDirectory() : Promise<void>    
+}
+
+StorageOperation --> IStorageAdapter : "-operation"
+' StorageOperation --> FileAdapter : "-operation"
+
+
+'StorageOperation --!> FileAdapter : "-sessionData"
+
+
+
+
 interface IBaseRepository<TEntity, TData>  <<interface>> {
     findById(id: string) : TEntity | null
     findAll() : TEntity[] | null
@@ -234,5 +302,3 @@ Quest --o Professional : ""
 Quest --o Quiz : ""
 Quiz -- QuizQA : ""
 Quiz -- QuizMCQ : ""
-
-@enduml

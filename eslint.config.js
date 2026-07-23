@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/.vite/**',
       '*.config.js', // Ignorer tous les fichiers de config
       'commitlint.config.js',
+      'src/**/__tests__/*',
     ],
   },
   js.configs.recommended,

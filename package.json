@@ -9,9 +9,14 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "format:list": "prettier --debug-check .",
+    "coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "test:run": "vitest run",
-    "prepare": "husky"
+    "prepare": "husky",
+    "ci": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run coverage && pnpm run build"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.0",
@@ -32,6 +37,10 @@
   },
   "dependencies": {
     "@fontsource-variable/nunito-sans": "^5.2.7",
+    "@vitest/coverage-v8": "^4.1.10",
     "husky": "^9.1.7"
+  },
+  "imports": {
+    "#/*": "./src/*"
   }
 }

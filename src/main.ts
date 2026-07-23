@@ -1,9 +1,17 @@
-import '#/assets/style.css'
+import '#/assets/main.css'
+import { logger } from '#/shared/Infrastructure/logging/logger'
+
+async function bootstrap() {
+  logger.info('MSW worker started')
+}
+
+bootstrap()
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <section id="center">
   <div class="hero">
   </div>
+  
   <div>
     <h1>Get started</h1>
     <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>

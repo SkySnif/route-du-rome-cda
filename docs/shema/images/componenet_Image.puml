@@ -14,7 +14,7 @@ package "Services" {
   class ImageStrategyDetector <<Singleton>>
   class ImageService <<Singleton>>
   class LazyImageLoader
-}
+} 
 
 package "Factories" {
   class ImageFactory

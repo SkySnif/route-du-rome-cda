@@ -41,10 +41,12 @@ pnpm add --save-dev @commitlint/cli @commitlint/config-conventional
 # Add vitest for testing & DOM for web test
 pnpm add --save-dev vitest jsdom @testing-library/dom @testing-library/user-event
 
+pnpm i  @vitest/coverage-v8
+
 ```
 
-## :airplane: Remote development
 
+## :airplane: Remote development
 For remote, and test configure the file `vite.config.ts`
 
 ```typescript
@@ -150,7 +152,7 @@ pnpm prepare
 
 :warning: **The husky scripts neeed a lot of configuration as it use prettier; es-lint, commitlint.
 Base is to use the default configuration from the template vite project
-To test if the configuration is correct try to commit a minor change lie README**
+To test if the configuration is correct try to commit a minor change like README**
 
 ## :pencil: Font
 
@@ -178,3 +180,4 @@ for full usage
 ```typescript
 import '@fontsource-variable/nunito-sans/full-italic.css'
 ```
+
